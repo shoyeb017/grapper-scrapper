@@ -39,14 +39,14 @@ export async function POST(req: Request) {
     return new NextResponse(new Uint8Array(buf), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="packs-${Date.now()}.xlsx"`,
+        "Content-Disposition": `attachment; filename="grapper-packs-${Date.now()}.xlsx"`,
       },
     });
   }
   return new NextResponse(toCsv(merged, columns), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="packs-${Date.now()}.csv"`,
+      "Content-Disposition": `attachment; filename="grapper-packs-${Date.now()}.csv"`,
     },
   });
 }

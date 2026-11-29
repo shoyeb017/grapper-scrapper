@@ -1,9 +1,11 @@
 "use client";
+import { PageHeader, Tabs, Alert } from "@/components/workspace-ui";
+import { isDemoMode } from "@/lib/runtime-mode";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Database, Download, Globe, MonitorSmartphone, Moon, MousePointerClick, Sun, Trash2, Zap } from "lucide-react";
 import { Badge, Section, SkeletonList } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { applyThemeChoice, currentChoice, type ThemeChoice } from "@/components/theme";
+import { useThemeChoice } from "@/components/theme";
 
 const GROUPS = [
   {
@@ -57,11 +59,10 @@ export default function SettingsPage() {
   const [resetBusy, setResetBusy] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
   const [resetDone, setResetDone] = useState<string | null>(null);
-  const [themeChoice, setThemeChoice] = useState<ThemeChoice>("system");
+  const [themeChoice, setThemeChoice] = useThemeChoice();
+  const [tab, setTab] = useState<"general" | "connections" | "data">("general");
+  const [resetError, setResetError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setThemeChoice(currentChoice());
-  }, []);
 
   function loadAreas() {
     setAreasLoading(true);
@@ -74,7 +75,7 @@ export default function SettingsPage() {
       .finally(() => setAreasLoading(false));
   }
 
-  useEffect(loadAreas, []);
+  useEffect(() => { if (tab === "data") loadAreas(); }, [tab]);
 
   function togglePick(id: string) {
     setPicked((s) => {
@@ -89,6 +90,7 @@ export default function SettingsPage() {
 
   async function doReset() {
     setResetBusy(true);
+    setResetError(null);
     try {
       const res = await fetch("/api/admin/reset", {
         method: "DELETE",
@@ -96,6 +98,7 @@ export default function SettingsPage() {
         body: JSON.stringify({ targets: Array.from(picked) }),
       });
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not delete data. Please try again.");
       if (res.ok) {
         const parts = Object.entries(data.deleted as Record<string, number>)
           .filter(([, n]) => n > 0)
@@ -105,19 +108,18 @@ export default function SettingsPage() {
         setResetArmed(false);
         loadAreas();
       }
+    } catch (error) {
+      setResetError(error instanceof Error ? error.message : "Data reset failed.");
     } finally {
       setResetBusy(false);
     }
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="animate-fade-up">
-        <h1 className="text-xl font-bold sm:text-2xl">Settings</h1>
-        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-          All configuration lives in <code className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">.env.local</code> (copy from <code className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs">.env.example</code>). Secrets stay server-side.
-        </p>
-      </div>
+    <div className="page-content">
+      <PageHeader title="Settings" eyebrow="Manage" description="Personalize your workspace, review connections, and manage stored data." />
+      <Tabs id="settings" label="Settings categories" value={tab} onChange={setTab} options={[{ value: "general", label: "General" }, { value: "connections", label: "Connections" }, { value: "data", label: "Data management" }]} />
+      {tab === "general" && <div role="tabpanel" id="settings-panel-general" aria-labelledby="settings-general" tabIndex={0}>
       <Section title="Appearance" subtitle="Light, dark, or follow your device — saved on this browser" className="animate-fade-up-1">
         <div className="grid grid-cols-3 gap-2">
           {(
@@ -129,14 +131,14 @@ export default function SettingsPage() {
           ).map(([v, label, Icon]) => (
             <button
               key={v}
+              aria-pressed={themeChoice === v}
               onClick={() => {
-                applyThemeChoice(v);
                 setThemeChoice(v);
               }}
               className={cn(
-                "flex flex-col items-center gap-1.5 rounded-2xl border-2 px-3 py-3.5 text-sm font-medium transition-all duration-200 active:scale-95",
+                "flex flex-col items-center gap-1.5 rounded-lg border-2 px-3 py-3.5 text-sm font-medium transition-all duration-200 active:scale-95",
                 themeChoice === v
-                  ? "border-teal-500 bg-teal-50/60 text-teal-800 shadow-md shadow-teal-600/15 dark:border-teal-500 dark:bg-teal-500/10 dark:text-teal-200"
+                  ? "border-teal-500 bg-teal-50/60 text-teal-800 shadow-sm dark:border-teal-500 dark:bg-teal-500/10 dark:text-teal-200"
                   : "border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
               )}
             >
@@ -146,19 +148,22 @@ export default function SettingsPage() {
           ))}
         </div>
       </Section>
-      <div className="grid gap-3 md:grid-cols-2">
+      </div>}
+      {tab === "connections" && <div role="tabpanel" id="settings-panel-connections" aria-labelledby="settings-connections" tabIndex={0} className="flex flex-col gap-5">
+      <Alert tone="info">Connection credentials are configured on the server. For local setup, use <code>.env.local</code>; for the hosted demo, use your deployment settings.</Alert>
+      <div className="grid gap-5 xl:grid-cols-2">
         {GROUPS.map((g, i) => {
           const Icon = g.icon;
           return (
             <Section key={g.title} title={g.title} className={`animate-fade-up-${Math.min(i, 3)}`}>
               <div className="mb-2 flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                <span className="flex h-8 w-8 items-center justify-center rounded-md bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400">
                   <Icon className="h-4 w-4" />
                 </span>
               </div>
               <dl className="flex flex-col gap-2">
                 {g.vars.map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 px-3 py-2">
+                  <div key={k} className="rounded-md bg-surface-subtle dark:bg-slate-800/50 px-3 py-2">
                     <dt className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-100">{k}</dt>
                     <dd className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{v}</dd>
                   </div>
@@ -179,6 +184,10 @@ export default function SettingsPage() {
         </p>
       </Section>
 
+      </div>}
+      {tab === "data" && <div role="tabpanel" id="settings-panel-data" aria-labelledby="settings-data" tabIndex={0} className="flex flex-col gap-5">
+      {isDemoMode && <Alert tone="info">Data reset is unavailable in the hosted demo. Manage your data in local full mode.</Alert>}
+      {resetError && <Alert tone="error">{resetError}</Alert>}
       <Section
         title="Danger zone — reset data"
         subtitle="Permanently delete rows from the tables. Export-column settings are configuration and are never reset."
@@ -195,8 +204,8 @@ export default function SettingsPage() {
                   <button
                     onClick={() => togglePick(a.id)}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition",
-                      on ? "border-rose-400 bg-rose-50/60" : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                      "flex w-full items-center gap-3 rounded-lg border-2 p-3 text-left transition",
+                      on ? "border-rose-400 bg-[var(--danger-bg)] text-[var(--danger)]" : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
                     )}
                   >
                     <span
@@ -219,10 +228,10 @@ export default function SettingsPage() {
             })}
           </ul>
         )}
-        {resetDone ? <p className="mt-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">{resetDone}</p> : null}
+        {resetDone ? <p className="mt-2 rounded-md bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">{resetDone}</p> : null}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
-            disabled={picked.size === 0 || resetBusy}
+            disabled={isDemoMode || picked.size === 0 || resetBusy}
             onClick={() => {
               if (resetArmed) void doReset();
               else {
@@ -231,7 +240,7 @@ export default function SettingsPage() {
               }
             }}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium transition disabled:opacity-40",
+              "inline-flex items-center gap-1.5 rounded-md px-4 py-2.5 text-sm font-medium transition disabled:opacity-40",
               resetArmed ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-1 ring-inset ring-rose-200 hover:bg-rose-100"
             )}
           >
@@ -252,6 +261,7 @@ export default function SettingsPage() {
           </span>
         </div>
       </Section>
+      </div>}
     </div>
   );
 }

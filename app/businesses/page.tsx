@@ -1,4 +1,7 @@
 "use client";
+import { requestJson } from "@/lib/http-client";
+import { PageHeader } from "@/components/workspace-ui";
+import { isDemoMode, isDemoReadOnly } from "@/lib/runtime-mode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Building2, Download, Filter, Mail, MapPin, Phone, RefreshCw, Search, Globe, Trash2, Zap } from "lucide-react";
@@ -36,7 +39,7 @@ interface Biz {
 
 const PAGE_SIZE = 20;
 
-const BIZ_FILTER_KEY = "leadscraper.bizFilters";
+const BIZ_FILTER_KEY = "grapper.bizFilters";
 
 export default function BusinessesPage() {
   const [items, setItems] = useState<Biz[]>([]);
@@ -93,8 +96,7 @@ export default function BusinessesPage() {
     if (only === "email") p.set("hasEmail", "yes");
     if (only === "phone") p.set("hasPhone", "yes");
     try {
-      const res = await fetch(`/api/businesses?${p.toString()}`);
-      const data = await res.json();
+      const data = await requestJson(`/api/businesses?${p.toString()}`);
       setItems(data.businesses ?? []);
     } catch {
       setItems([]);
@@ -173,11 +175,12 @@ export default function BusinessesPage() {
   async function bulkDelete() {
     setBusy("delete");
     try {
-      await fetch("/api/businesses/delete", {
+      const response = await fetch("/api/businesses/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: Array.from(selected) }),
       });
+      if (!response.ok) throw new Error("Could not delete the selected businesses. Please try again.");
       setItems((prev) => prev.filter((b) => !selected.has(b.id)));
       setSelected(new Set());
     } finally {
@@ -186,7 +189,8 @@ export default function BusinessesPage() {
   }
 
   async function deleteOne(bid: string) {
-    await fetch(`/api/businesses/${bid}`, { method: "DELETE" });
+    const response = await fetch(`/api/businesses/${bid}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Could not delete the business. Please try again.");
     setItems((prev) => prev.filter((b) => b.id !== bid));
     setSelected((s) => {
       const n = new Set(s);
@@ -207,7 +211,7 @@ export default function BusinessesPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `businesses-${Date.now()}.${format}`;
+      a.download = `grapper-businesses-${Date.now()}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
     } finally {
@@ -219,13 +223,10 @@ export default function BusinessesPage() {
     <div className="flex flex-col gap-4 pb-24 lg:pb-0">
       <div className="animate-fade-up flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">Search</h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            {items.length} leads in the global pool{selected.size > 0 ? ` · ${selected.size} selected` : ""} — filter anything, all together.
-          </p>
+          <PageHeader title="Businesses" eyebrow="Workspace" description={<>{items.length} leads in the global pool{selected.size > 0 ? ` · ${selected.size} selected` : ""} — filter anything, all together.</>} />
         </div>
         <div className="hidden flex-wrap gap-2 lg:flex">
-          <Button variant="dark" onClick={bulkEnrich} disabled={!selected.size} loading={busy === "enrich"}>
+          <Button localOnly variant="dark" onClick={bulkEnrich} disabled={!selected.size} loading={busy === "enrich"}>
             <Zap className="h-4 w-4" /> Enrich selected
           </Button>
           <Button variant="success" onClick={() => bulkExport("csv")} loading={busy === "csv"}>
@@ -241,8 +242,8 @@ export default function BusinessesPage() {
       </div>
 
       {/* Filters */}
-      <div className="animate-fade-up-1 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-sm sm:p-4">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_170px_170px_150px_150px_auto]">
+      <div className="animate-fade-up-1 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-surface dark:bg-surface p-3 shadow-sm sm:p-4">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[minmax(180px,2fr)_repeat(5,minmax(110px,1fr))_auto]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <Input
@@ -255,12 +256,12 @@ export default function BusinessesPage() {
           </div>
           <Input value={city} onChange={(e) => setCity(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} placeholder="City…" />
           <Input value={country} onChange={(e) => setCountry(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} placeholder="Country…" />
-          <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
+          <Select aria-label="Discovery source" value={provider} onChange={(e) => setProvider(e.target.value)}>
             <option value="">All providers</option>
             <option value="google_places">Google Places</option>
             <option value="browser_discovery">Browser</option>
           </Select>
-          <Select value={only} onChange={(e) => setOnly(e.target.value)}>
+          <Select aria-label="Available contact details" value={only} onChange={(e) => setOnly(e.target.value)}>
             <option value="">Any data</option>
             <option value="website">Has website</option>
             <option value="email">Has email</option>
@@ -300,7 +301,7 @@ export default function BusinessesPage() {
           title="No leads found"
           hint="Try a broader filter — or start a new scraping to collect fresh leads."
           action={
-            <Link href="/search" className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white">
+            <Link href="/search" className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-4 py-2 text-sm font-medium text-white">
               <Search className="h-4 w-4" /> New scraping
             </Link>
           }
@@ -308,11 +309,11 @@ export default function BusinessesPage() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className="animate-fade-up-2 hidden overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm lg:block">
-            <div className="slim-scroll overflow-x-auto">
-              <table className="min-w-full text-sm">
+          <div className="animate-fade-up-2 hidden overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800 bg-surface dark:bg-surface shadow-sm lg:block">
+            <div className="slim-scroll table-scroll overflow-x-auto">
+              <table className="data-table min-w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-800/50 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <tr className="border-b border-slate-100 dark:border-slate-800/70 bg-surface-subtle/70 dark:bg-slate-800/50 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <th className="w-10 px-3 py-3">
                       <input type="checkbox" checked={pageItems.length > 0 && pageItems.every((b) => selected.has(b.id))} onChange={togglePage} className="h-4 w-4 accent-teal-600" aria-label="Select all on this page" title={rangeSelectTitle} />
                     </th>
@@ -380,13 +381,7 @@ export default function BusinessesPage() {
                         <Completeness value={b.completenessScore ?? 0} />
                       </td>
                       <td className="px-3 py-3">
-                        <button
-                          aria-label={`Delete ${b.name}`}
-                          onClick={() => deleteOne(b.id)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <ConfirmButton compact label={`Delete ${b.name}`} onConfirm={() => deleteOne(b.id)} />
                       </td>
                     </tr>
                   ))}
@@ -400,7 +395,7 @@ export default function BusinessesPage() {
             {pageItems.map((b) => (
               <li
                 key={b.id}
-                className={cn("rounded-2xl border bg-white dark:bg-slate-900 p-3.5 shadow-sm", selected.has(b.id) ? "border-teal-400 ring-2 ring-teal-100 dark:ring-teal-500/30" : "border-slate-200/80 dark:border-slate-800")}
+                className={cn("rounded-lg border bg-surface dark:bg-surface p-3.5 shadow-sm", selected.has(b.id) ? "border-teal-400 ring-2 ring-teal-100 dark:ring-teal-500/30" : "border-slate-200/80 dark:border-slate-800")}
               >
                 <div className="flex items-start gap-2.5">
                   <input type="checkbox" checked={selected.has(b.id)} className="mt-1 h-5 w-5 shrink-0 accent-teal-600" aria-label={`Select ${b.name}`} {...range.box(b.id, pageIds, selected, setSelected)} />
@@ -409,13 +404,7 @@ export default function BusinessesPage() {
                       <Link href={`/businesses/${b.id}`} className="truncate font-semibold text-slate-900 dark:text-white">
                         {b.name}
                       </Link>
-                      <button
-                        aria-label={`Delete ${b.name}`}
-                        onClick={() => deleteOne(b.id)}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <ConfirmButton compact label={`Delete ${b.name}`} onConfirm={() => deleteOne(b.id)} />
                     </div>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400">{[b.primaryCategory, b.city].filter(Boolean).join(" · ") || "—"}</p>
                     <div className="mt-1.5 flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300">
@@ -423,7 +412,7 @@ export default function BusinessesPage() {
                       <span className="truncate">{b.emails?.[0] ? (<span className="inline-flex items-center gap-1"><Mail className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />{b.emails[0]}</span>) : <NotFound what="Email" />}</span>
                       <span className="truncate">{b.website ? (<span className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-400"><Globe className="h-3.5 w-3.5" />{b.website.replace(/^https?:\/\//, "").slice(0, 28)}</span>) : <NotFound what="Website" />}</span>
                     </div>
-                    <div className="mt-2 flex items-center justify-between gap-2">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <ProviderBadge provider={(b.providers ?? [b.sourceProvider])[0] ?? b.sourceProvider} />
                       <span className="flex items-center gap-2">
                         {b.mapsUrl ? (
@@ -432,7 +421,7 @@ export default function BusinessesPage() {
                             target="_blank"
                             rel="noreferrer"
                             title="Open map location in new tab"
-                            className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2 py-1 text-[11px] font-medium text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300"
+                            className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2 py-1 text-xs font-medium text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300"
                           >
                             <MapPin className="h-3.5 w-3.5" /> Maps
                           </a>
@@ -455,7 +444,7 @@ export default function BusinessesPage() {
             <span className="text-slate-500 dark:text-slate-400">Page {page + 1} of {totalPages}</span>
             <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => { setPage((p) => p + 1); range.reset(); }}>Next</Button>
           </div>
-          <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">Tip: tick one checkbox, then Shift+click another to select everything between.</p>
+          <p className="text-center text-xs text-slate-400 dark:text-slate-500">Tip: tick one checkbox, then Shift+click another to select everything between.</p>
         </>
       )}
 
@@ -468,18 +457,16 @@ export default function BusinessesPage() {
 
       {/* Sticky mobile bulk bar */}
       {selected.size > 0 ? (
-        <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-2xl bg-slate-900/95 p-3 text-white shadow-2xl backdrop-blur lg:hidden">
-          <Badge tone="violet" className="bg-white/15 text-white">{selected.size}</Badge>
-          <button onClick={bulkEnrich} className="flex-1 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-medium">
+        <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-lg bg-slate-900/95 p-3 text-white shadow-sm  lg:hidden">
+          <Badge tone="violet" className="bg-surface/15 text-white">{selected.size}</Badge>
+          <button disabled={isDemoMode} onClick={bulkEnrich} className="flex-1 rounded-md bg-teal-600 px-3 py-2.5 text-sm font-medium">
             {busy === "enrich" ? "Enriching…" : "Enrich"}
           </button>
-          <button onClick={() => bulkExport("csv")} className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-medium">
+          <button onClick={() => bulkExport("csv")} className="flex-1 rounded-md bg-emerald-600 px-3 py-2.5 text-sm font-medium">
             CSV
           </button>
-          <button onClick={bulkDelete} className="flex-1 rounded-xl bg-rose-600 px-3 py-2.5 text-sm font-medium">
-            {busy === "delete" ? "…" : "Delete"}
-          </button>
-          <button onClick={() => bulkExport("xlsx")} className="flex-1 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-medium">
+          <ConfirmButton title="Delete selected" confirmTitle="Confirm deletion?" busy={busy === "delete"} onConfirm={bulkDelete} />
+          <button onClick={() => bulkExport("xlsx")} className="flex-1 rounded-md bg-surface/15 px-3 py-2.5 text-sm font-medium">
             Excel
           </button>
         </div>

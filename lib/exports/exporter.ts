@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { PersistedBusiness } from "@/lib/store";
 
 export const EXPORT_COLUMNS = [
@@ -199,6 +200,10 @@ function asLink(value: string | number) {
 export async function toXlsx(rows: Record<string, string | number>[], columns: string[]): Promise<Buffer> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
+  wb.creator = BRAND.name;
+  wb.lastModifiedBy = BRAND.name;
+  wb.title = `${BRAND.name} business leads`;
+  wb.subject = BRAND.tagline;
   const ws = wb.addWorksheet("Businesses");
   const cols = columns.length ? columns : [...EXPORT_COLUMNS];
   ws.columns = cols.map((c) => ({ header: c, key: c, width: 22 }));

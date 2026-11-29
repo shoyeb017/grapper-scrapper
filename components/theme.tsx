@@ -2,77 +2,29 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/cn";
-
-const KEY = "leadscraper.theme";
-
-export function currentTheme(): "dark" | "light" {
-  if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) return "dark";
-  return "light";
-}
-
-export function applyTheme(t: "dark" | "light") {
-  document.documentElement.classList.toggle("dark", t === "dark");
-  try {
-    localStorage.setItem(KEY, t);
-  } catch {
-    /* ignore */
-  }
-}
-
-export type ThemeChoice = "light" | "dark" | "system";
-
-export function resolveTheme(c: ThemeChoice): "dark" | "light" {
-  if (c === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  return c;
-}
-
-export function applyThemeChoice(c: ThemeChoice) {
-  applyTheme(resolveTheme(c));
-  try {
-    localStorage.setItem(KEY, c);
-  } catch {
-    /* ignore */
-  }
-}
-
-export function currentChoice(): ThemeChoice {
-  try {
-    const v = localStorage.getItem(KEY);
-    if (v === "dark" || v === "light" || v === "system") return v;
-  } catch {
-    /* ignore */
-  }
-  return "system";
-}
-
-export function ThemeToggle({ className, showLabel }: { className?: string; showLabel?: boolean }) {
-  const [theme, setTheme] = useState<"dark" | "light">("light");
-
+import { KEY, EVENT, currentTheme, currentChoice, resolveTheme, applyThemeChoice, type ThemeChoice } from "@/lib/theme";
+export { currentTheme, currentChoice, resolveTheme, applyThemeChoice, applyTheme, type ThemeChoice } from "@/lib/theme";
+export function ThemeSync() {
   useEffect(() => {
-    setTheme(currentTheme());
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => { document.documentElement.classList.toggle("dark", resolveTheme(currentChoice()) === "dark"); window.dispatchEvent(new Event(EVENT)); };
+    const onSystem = () => { if (currentChoice() === "system") sync(); };
+    const onStorage = (event: StorageEvent) => { if (event.key === KEY || event.key === null) sync(); };
+    sync(); media.addEventListener("change", onSystem); window.addEventListener("storage", onStorage);
+    return () => { media.removeEventListener("change", onSystem); window.removeEventListener("storage", onStorage); };
   }, []);
-
-  const next = theme === "dark" ? "light" : "dark";
-  return (
-    <button
-      onClick={() => {
-        applyTheme(next);
-        setTheme(next);
-      }}
-      title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className={cn(
-        "group relative inline-flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-300",
-        className
-      )}
-    >
-      <span key={theme} className="animate-fade-up flex">
-        {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-      </span>
-      {showLabel ? <span className="text-xs">{theme === "dark" ? "Light" : "Dark"}</span> : null}
-      <span className="absolute inset-0 rounded-xl ring-1 ring-inset ring-slate-200 transition group-hover:ring-slate-300 dark:ring-slate-700" />
-    </button>
-  );
+  return null;
+}
+export function useThemeChoice(): [ThemeChoice, (choice: ThemeChoice) => void] {
+  const [choice, setChoice] = useState<ThemeChoice>("system");
+  useEffect(() => { const update = () => setChoice(currentChoice()); update(); window.addEventListener(EVENT, update); return () => window.removeEventListener(EVENT, update); }, []);
+  return [choice, applyThemeChoice];
+}
+export function ThemeToggle({ className, showLabel }: { className?: string; showLabel?: boolean }) {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  useEffect(() => { const update = () => setTheme(currentTheme()); update(); window.addEventListener(EVENT, update); return () => window.removeEventListener(EVENT, update); }, []);
+  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  return <button type="button" className={cn("ui-icon-button", showLabel && "w-auto gap-2 px-3", className)} aria-label={label} title={label} aria-pressed={theme === "dark"} onClick={() => applyThemeChoice(theme === "dark" ? "light" : "dark")}>
+    {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}{showLabel && <span>{theme === "dark" ? "Light" : "Dark"}</span>}
+  </button>;
 }

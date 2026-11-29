@@ -1,7 +1,7 @@
 // OpenStreetMap helpers (Nominatim + Photon fallback). No API key required.
 // Used for geocoding + as a reliable fallback discovery source.
 
-const UA = "LeadScraper-Company-Intelligence/1.0 (contact: admin@example.com)";
+const UA = "Grapper/1.0 (Business Discovery)";
 const REFERER = "http://localhost:3000/";
 
 const HEADERS = {

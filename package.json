@@ -1,14 +1,17 @@
 {
-  "name": "business-lead-scraper",
+  "name": "grapper",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "brand:assets": "node scripts/render-brand-assets.mjs",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/unit.test.js",
-    "test:unit": "node --test tests/unit.test.js"
+    "test": "node --test tests/unit.test.js tests/workspace.test.mjs",
+    "test:landing": "node scripts/review-landing.mjs",
+    "test:ui": "node scripts/review-workspace.mjs",
+    "test:unit": "node --test tests/unit.test.js tests/workspace.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

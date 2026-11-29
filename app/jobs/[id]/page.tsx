@@ -1,4 +1,6 @@
 "use client";
+import { requestJson } from "@/lib/http-client";
+import { isDemoMode, isDemoReadOnly } from "@/lib/runtime-mode";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -226,7 +228,7 @@ export default function PackageDetailPage() {
         },
         ({ text, tone }) => push(text, tone)
       );
-      const pkg = await fetch(`/api/jobs/${id}`).then((r) => r.json());
+      const pkg = await requestJson(`/api/jobs/${id}`);
       setItems(pkg.businesses ?? []);
       setSelected(new Set());
     } catch (err: unknown) {
@@ -254,7 +256,7 @@ export default function PackageDetailPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `pack-${job?.keyword?.replace(/\s+/g, "-") ?? "export"}-${Date.now()}.${format}`;
+      a.download = `grapper-pack-${job?.keyword?.replace(/\s+/g, "-") ?? "export"}-${Date.now()}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
     } finally {
@@ -265,11 +267,12 @@ export default function PackageDetailPage() {
   async function deleteSelected() {
     setBusy("delete");
     try {
-      await fetch("/api/businesses/delete", {
+      const response = await fetch("/api/businesses/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: Array.from(selected) }),
       });
+      if (!response.ok) throw new Error("Could not delete the selected businesses. Please try again.");
       setItems((prev) => prev.filter((b) => !selected.has(b.id)));
       setSelected(new Set());
     } finally {
@@ -279,9 +282,20 @@ export default function PackageDetailPage() {
 
   async function deletePackage() {
     setBusy("package");
-    await fetch(`/api/jobs/${id}`, { method: "DELETE" });
-    router.push("/jobs");
+    try {
+      const response = await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Could not delete the pack. Please try again.");
+      router.push("/jobs");
+    } finally { setBusy(null); }
   }
+
+  async function deleteBusiness(businessId: string) {
+    const response = await fetch(`/api/businesses/${businessId}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Could not delete the business. Please try again.");
+    setItems(previous => previous.filter(business => business.id !== businessId));
+  }
+
+
 
   if (loading) {
     return (
@@ -310,22 +324,22 @@ export default function PackageDetailPage() {
       </Link>
 
       {/* Package header */}
-      <div className="animate-fade-up overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      <div className="animate-fade-up overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800 bg-surface dark:bg-surface shadow-sm">
         <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-cyan-500 px-4 py-4 text-white sm:px-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-teal-200">
                 <Package className="h-3.5 w-3.5" /> {packKind(job) === "map-session" ? "Map Session pack" : "Normal pack"}
               </p>
-              <h1 className="mt-0.5 truncate text-lg font-bold sm:text-2xl">{job.keyword}</h1>
+              <h1 className="break-words text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{job.keyword}</h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-teal-100">
                 <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{job.locationText}{job.category ? ` · ${job.category}` : ""}</span>
                 <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{new Date(job.createdAt).toLocaleString()}</span>
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <Badge tone={statusTone(job.status)} className="bg-white/15 text-white">{job.status}</Badge>
-              <PackBadge job={job} className="bg-white/15 text-white ring-1 ring-inset ring-white/25" />
+              <Badge tone={statusTone(job.status)} className="bg-surface/15 text-white">{job.status}</Badge>
+              <PackBadge job={job} className="bg-surface/15 text-white ring-1 ring-inset ring-white/25" />
             </div>
           </div>
           <div className="mt-3 grid grid-cols-4 gap-2 text-center">
@@ -335,7 +349,7 @@ export default function PackageDetailPage() {
               ["Dupes", job.totalDuplicates],
               ["Errors", job.totalFailed],
             ].map(([k, v]) => (
-              <div key={k as string} className="rounded-xl bg-white/15 py-1.5 backdrop-blur">
+              <div key={k as string} className="rounded-md bg-surface/15 py-1.5 ">
                 <div className="text-base font-bold tabular-nums sm:text-lg">{v as number}</div>
                 <div className="text-[10px] uppercase tracking-wide text-teal-100">{k}</div>
               </div>
@@ -353,14 +367,14 @@ export default function PackageDetailPage() {
       </div>
 
       {/* Package actions — fixed toolbar on desktop so Enrich stays visible while scrolling leads */}
-      <div className="animate-fade-up-1 hidden flex-wrap items-center gap-2 lg:sticky lg:top-[64px] lg:z-40 lg:flex lg:scroll-mt-20 lg:rounded-2xl lg:border lg:border-slate-200/80 lg:bg-white/90 lg:p-2.5 lg:shadow-lg lg:shadow-teal-950/5 lg:backdrop-blur dark:lg:border-slate-800/80 dark:lg:bg-slate-900/90">
-        <Button variant="dark" onClick={() => enrich(items.map((b) => b.id))} loading={busy === "enrich"} disabled={!items.length}>
+      <div className="animate-fade-up-1 hidden flex-wrap items-center gap-2 lg:sticky lg:top-[64px] lg:z-40 lg:flex lg:scroll-mt-20 lg:rounded-lg lg:border lg:border-slate-200/80 lg:bg-surface lg:p-2.5 lg:shadow-sm lg:shadow-teal-950/5  dark:lg:border-slate-800/80 dark:lg:bg-slate-900/90">
+        <Button localOnly variant="dark" onClick={() => enrich(items.map((b) => b.id))} loading={busy === "enrich"} disabled={!items.length}>
           <Zap className="h-4 w-4" /> Enrich all ({items.length})
         </Button>
-        <Button variant="dark" onClick={() => enrich(Array.from(selected))} disabled={!selected.size}>
+        <Button localOnly variant="dark" onClick={() => enrich(Array.from(selected))} disabled={!selected.size}>
           <Zap className="h-4 w-4" /> Enrich selected
         </Button>
-        <Button variant="secondary" onClick={() => enrich(items.map((b) => b.id), true)} loading={busy === "enrich"} disabled={!items.length}>
+        <Button localOnly variant="secondary" onClick={() => enrich(items.map((b) => b.id), true)} loading={busy === "enrich"} disabled={!items.length}>
           <Zap className="h-4 w-4" /> Force re-scrape all
         </Button>
         <Toggle checked={forceEnrich} onChange={setForceEnrich} label="Force (re-crawl even if done)" />
@@ -373,9 +387,7 @@ export default function PackageDetailPage() {
         {selected.size > 0 ? (
           <>
             <Button variant="secondary" onClick={() => download("csv", true)}>CSV selected</Button>
-            <Button variant="danger" onClick={deleteSelected} loading={busy === "delete"}>
-              <Trash2 className="h-4 w-4" /> Delete selected
-            </Button>
+            <ConfirmButton title="Delete selected" confirmTitle="Confirm deletion?" busy={busy === "delete"} onConfirm={deleteSelected} />
           </>
         ) : null}
         <span className="ml-auto">
@@ -384,12 +396,12 @@ export default function PackageDetailPage() {
       </div>
 
       {notice ? (
-        <p className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">{notice}</p>
+        <p className="rounded-md bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">{notice}</p>
       ) : null}
 
       {/* Main + fixed side column: leads scroll, analysis / enrich / progress stay fixed */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-      <aside className="flex min-w-0 flex-col gap-4 lg:order-2 lg:sticky lg:top-[136px] lg:z-30 lg:max-h-[calc(100vh-152px)] lg:overflow-y-auto lg:pb-1 slim-scroll lg:scroll-mt-20">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <aside className="flex min-w-0 flex-col gap-4 xl:order-2 xl:sticky xl:top-[152px] lg:z-30 xl:max-h-[calc(100dvh-176px)] xl:overflow-y-auto lg:pb-1 slim-scroll lg:scroll-mt-20">
       {/* Find more leads */}
       {isSessionPack ? (
         <Section title="Grow this pack" subtitle="Map-session packs have no resumable location — append fresh results from the live list">
@@ -399,7 +411,7 @@ export default function PackageDetailPage() {
             </p>
             <Link
               href={`/map-search?append=${id}`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
+              className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
             >
               <Plus className="h-4 w-4" /> Append from live session
             </Link>
@@ -415,7 +427,7 @@ export default function PackageDetailPage() {
                 onChange={(e) => setMoreCount(Math.min(200, Math.max(1, Number(e.target.value) || 1)))}
               />
             </div>
-            <Button onClick={findMore} loading={findingMore} className="px-5">
+            <Button localOnly onClick={findMore} loading={findingMore} className="px-5">
               <Plus className="h-4 w-4" /> {findingMore ? "Finding…" : "Find more"}
             </Button>
             <span className="pb-2 text-xs text-slate-500 dark:text-slate-400">Adds only new leads to this same pack.</span>
@@ -455,7 +467,7 @@ export default function PackageDetailPage() {
               ["Coords", analysis.withCoords],
               ["Avg complete", null],
             ].map(([k, v]) => (
-              <div key={k as string} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 px-2 py-2 text-center">
+              <div key={k as string} className="rounded-md bg-surface-subtle dark:bg-slate-800/50 px-2 py-2 text-center">
                 <div className="text-base font-bold tabular-nums sm:text-lg">
                   {v === null ? `${analysis.avgComplete}%` : `${analysis.pct(v as number)}%`}
                 </div>
@@ -472,18 +484,18 @@ export default function PackageDetailPage() {
             ) : null}
           </div>
           <div className="mt-2 border-t border-slate-100 dark:border-slate-800/70 pt-2">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Export columns for this pack ({exportCols.length || "all"})
             </p>
             {exportCols.length > 0 ? (
               <div className="flex flex-wrap gap-1">
                 {exportCols.slice(0, 12).map((c) => (
-                  <span key={c} className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-200">
+                  <span key={c} className="rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-200">
                     {c}
                   </span>
                 ))}
                 {exportCols.length > 12 ? (
-                  <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] text-slate-500 dark:text-slate-400">+{exportCols.length - 12} more</span>
+                  <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs text-slate-500 dark:text-slate-400">+{exportCols.length - 12} more</span>
                 ) : null}
               </div>
             ) : (
@@ -503,11 +515,11 @@ export default function PackageDetailPage() {
         <EmptyState icon={Building2} title="No leads in this pack" hint="The search found nothing, or its leads were deleted." />
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm lg:block">
-            <div className="slim-scroll overflow-x-auto">
-              <table className="min-w-full text-sm">
+          <div className="hidden overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800 bg-surface dark:bg-surface shadow-sm lg:block">
+            <div className="slim-scroll table-scroll overflow-x-auto">
+              <table className="data-table min-w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-800/50 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <tr className="border-b border-slate-100 dark:border-slate-800/70 bg-surface-subtle/70 dark:bg-slate-800/50 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <th className="w-10 px-3 py-3">
                       <input
                         type="checkbox"
@@ -569,16 +581,7 @@ export default function PackageDetailPage() {
                       </td>
                       <td className="px-3 py-3"><Completeness value={b.completenessScore ?? 0} /></td>
                       <td className="px-3 py-3">
-                        <button
-                          aria-label={`Delete ${b.name}`}
-                          onClick={() => {
-                            fetch(`/api/businesses/${b.id}`, { method: "DELETE" });
-                            setItems((prev) => prev.filter((x) => x.id !== b.id));
-                          }}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <ConfirmButton compact label={`Delete ${b.name}`} onConfirm={() => deleteBusiness(b.id)} />
                       </td>
                     </tr>
                   ))}
@@ -589,22 +592,13 @@ export default function PackageDetailPage() {
 
           <ul className="flex flex-col gap-2 lg:hidden">
             {pageItems.map((b) => (
-              <li key={b.id} className={cn("rounded-2xl border bg-white dark:bg-slate-900 p-3.5 shadow-sm", selected.has(b.id) ? "border-teal-400 ring-2 ring-teal-100 dark:ring-teal-500/30" : "border-slate-200/80 dark:border-slate-800")}>
+              <li key={b.id} className={cn("rounded-lg border bg-surface dark:bg-surface p-3.5 shadow-sm", selected.has(b.id) ? "border-teal-400 ring-2 ring-teal-100 dark:ring-teal-500/30" : "border-slate-200/80 dark:border-slate-800")}>
                 <div className="flex items-start gap-2.5">
                   <input type="checkbox" checked={selected.has(b.id)} className="mt-1 h-5 w-5 shrink-0 accent-teal-600" aria-label={`Select ${b.name}`} {...range.box(b.id, pageIds, selected, setSelected)} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <Link href={`/businesses/${b.id}`} className="truncate font-semibold">{b.name}</Link>
-                      <button
-                        aria-label={`Delete ${b.name}`}
-                        onClick={() => {
-                          fetch(`/api/businesses/${b.id}`, { method: "DELETE" });
-                          setItems((prev) => prev.filter((x) => x.id !== b.id));
-                        }}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <ConfirmButton compact label={`Delete ${b.name}`} onConfirm={() => deleteBusiness(b.id)} />
                     </div>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400">{[b.primaryCategory, b.city].filter(Boolean).join(" · ") || "—"}</p>
                     <div className="mt-1.5 flex flex-col gap-1 text-xs">
@@ -612,7 +606,7 @@ export default function PackageDetailPage() {
                       <span className="truncate">{b.emails?.[0] ?? <NotFound what="Email" />}</span>
                       <span className="truncate">{b.website ?? <NotFound what="Website" />}</span>
                     </div>
-                    <div className="mt-2 flex items-center justify-between gap-2">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
                         <SocialIcons links={b.socialLinks} iconClass="h-[18px] w-[18px]" />
                         {b.mapsUrl ? (
@@ -621,7 +615,7 @@ export default function PackageDetailPage() {
                             target="_blank"
                             rel="noreferrer"
                             title="Open map location in new tab"
-                            className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2 py-1 text-[11px] font-medium text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300"
+                            className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2 py-1 text-xs font-medium text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300"
                           >
                             <MapPin className="h-3.5 w-3.5" /> Maps
                           </a>
@@ -640,7 +634,7 @@ export default function PackageDetailPage() {
             <span className="text-slate-500 dark:text-slate-400">Page {page + 1} of {totalPages}</span>
             <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => { setPage((p) => p + 1); range.reset(); }}>Next</Button>
           </div>
-          <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">Tip: tick one checkbox, then Shift+click another to select everything between.</p>
+          <p className="text-center text-xs text-slate-400 dark:text-slate-500">Tip: tick one checkbox, then Shift+click another to select everything between.</p>
         </>
       )}
       </div>
@@ -648,10 +642,10 @@ export default function PackageDetailPage() {
 
       <Section title="More from this pack" subtitle="Jump to the full profile or keep exploring">
         <div className="flex flex-wrap gap-2 text-sm">
-          <Link href="/businesses" className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <Link href="/businesses" className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-3 py-2 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
             Global search (all leads) <ArrowRight className="h-4 w-4" />
           </Link>
-          <a href={`/api/export?format=csv&jobId=${id}`} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 font-medium text-white">
+          <a href={`/api/export?format=csv&jobId=${id}`} className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-2 font-medium text-white">
             <Download className="h-4 w-4" /> Quick pack CSV
           </a>
         </div>
@@ -659,27 +653,24 @@ export default function PackageDetailPage() {
 
       {/* Sticky mobile actions */}
       {selected.size > 0 ? (
-        <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-2xl bg-slate-900/95 p-3 text-white shadow-2xl backdrop-blur lg:hidden">
-          <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold">{selected.size}</span>
-          <button onClick={() => enrich(Array.from(selected))} className="flex-1 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-medium">
+        <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-lg bg-slate-900/95 p-3 text-white shadow-sm  lg:hidden">
+          <span className="rounded-full bg-surface/15 px-2 py-0.5 text-xs font-bold">{selected.size}</span>
+          <button disabled={isDemoMode} onClick={() => enrich(Array.from(selected))} className="flex-1 rounded-md bg-teal-600 px-3 py-2.5 text-sm font-medium">
             {busy === "enrich" ? "Enriching…" : "Enrich"}
           </button>
-          <button onClick={() => download("csv", true)} className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-medium">CSV</button>
-          <button onClick={deleteSelected} className="flex-1 rounded-xl bg-rose-600 px-3 py-2.5 text-sm font-medium">
-            {busy === "delete" ? "…" : "Delete"}
-          </button>
+          <button onClick={() => download("csv", true)} className="flex-1 rounded-md bg-emerald-600 px-3 py-2.5 text-sm font-medium">CSV</button>
+          <ConfirmButton title="Delete selected" confirmTitle="Confirm deletion?" busy={busy === "delete"} onConfirm={deleteSelected} />
         </div>
       ) : items.length > 0 ? (
-        <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-2xl bg-slate-900/95 p-3 text-white shadow-2xl backdrop-blur lg:hidden">
-          <button onClick={() => enrich(items.map((b) => b.id))} className="flex-1 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-medium">
+        <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-lg bg-slate-900/95 p-3 text-white shadow-sm  lg:hidden">
+          <button disabled={isDemoMode} onClick={() => enrich(items.map((b) => b.id))} className="flex-1 rounded-md bg-teal-600 px-3 py-2.5 text-sm font-medium">
             {busy === "enrich" ? "Enriching…" : `Enrich all (${items.length})`}
           </button>
-          <button onClick={() => download("csv", false)} className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-medium">CSV</button>
-          <button onClick={() => download("xlsx", false)} className="flex-1 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-medium">Excel</button>
+          <button onClick={() => download("csv", false)} className="flex-1 rounded-md bg-emerald-600 px-3 py-2.5 text-sm font-medium">CSV</button>
+          <button onClick={() => download("xlsx", false)} className="flex-1 rounded-md bg-surface/15 px-3 py-2.5 text-sm font-medium">Excel</button>
         </div>
       ) : null}
     </div>
   );
 }
-
 

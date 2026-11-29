@@ -1,4 +1,6 @@
 "use client";
+import { PageHeader } from "@/components/workspace-ui";
+import { isDemoMode, LOCAL_ONLY_MESSAGE } from "@/lib/runtime-mode";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -467,19 +469,16 @@ function MapScraperInner() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `map-session-pack-${Date.now()}.${format}`;
+    a.download = `grapper-map-session-pack-${Date.now()}.${format}`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page-content">
       <div className="animate-fade-up flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">Map Scraper</h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            A real controlled browser runs the actual map website below — search in <span className="font-medium">its</span> search bar, then scrape <span className="font-medium">its</span> result list.
-          </p>
+          <PageHeader title="Live map scraper" eyebrow="Discovery" description={<>A real controlled browser runs the actual map website below — search in <span className="font-medium">its</span> search bar, then scrape <span className="font-medium">its</span> result list.</>} />
         </div>
         <div className="flex items-center gap-2">
           {session?.alive ? (
@@ -501,14 +500,14 @@ function MapScraperInner() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* LEFT — live browser view (the actual website) */}
         <div className="flex min-w-0 flex-col gap-3">
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <div className="overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800 bg-surface dark:bg-surface shadow-sm">
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 dark:border-slate-800/70 px-3 py-2">
               <span className="flex gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
               </span>
-              <p className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-1 font-mono text-xs text-slate-500 dark:text-slate-400">
                 {session?.url ?? "no session — launch to open the real map website"}
               </p>
               <button onClick={() => setAutoView((v) => !v)} title="Auto-refresh live view" className={cn("flex h-8 w-8 items-center justify-center rounded-lg transition", autoView ? "bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300" : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700")}>
@@ -551,11 +550,11 @@ function MapScraperInner() {
                 </div>
               )}
               {frameLoading ? (
-                <span className="absolute right-3 top-3 rounded-full bg-slate-900/70 px-2 py-0.5 font-mono text-[11px] text-slate-300">updating…</span>
+                <span className="absolute right-3 top-3 rounded-full bg-slate-900/70 px-2 py-0.5 font-mono text-xs text-slate-300">updating…</span>
               ) : null}
               {viewFocused ? (
-                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 px-2.5 py-1 font-mono text-[11px] font-semibold text-white">
-                  <span className="relative flex h-1.5 w-1.5"><span className="absolute h-full w-full animate-ping rounded-full bg-white dark:bg-slate-900 opacity-70" /><span className="relative h-1.5 w-1.5 rounded-full bg-white dark:bg-slate-900" /></span>
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 px-2.5 py-1 font-mono text-xs font-semibold text-white">
+                  <span className="relative flex h-1.5 w-1.5"><span className="absolute h-full w-full animate-ping rounded-full bg-surface dark:bg-surface opacity-70" /><span className="relative h-1.5 w-1.5 rounded-full bg-surface dark:bg-surface" /></span>
                   TYPING LIVE — copy/paste works (Ctrl+C / Ctrl+V)
                 </span>
               ) : null}
@@ -595,7 +594,7 @@ function MapScraperInner() {
                 </Button>
               </div>
             </div>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 dark:border-slate-800/70 px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 dark:border-slate-800/70 px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
               <span className="inline-flex items-center gap-1"><MousePointerClick className="h-3.5 w-3.5" />Click the site&apos;s search bar, then type on your keyboard · drag to pan · scroll zooms map / scrolls list · double-click zooms in</span>
             </p>
           </div>
@@ -617,7 +616,7 @@ function MapScraperInner() {
                 <Toggle checked={discoverContacts} onChange={setDiscoverContacts} label="Email discovery" />
                 <Toggle checked={discoverSocial} onChange={setDiscoverSocial} label="Social media" />
               </div>
-              <p className="rounded-xl bg-slate-50 dark:bg-slate-800/50 px-3 py-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              <p className="rounded-md bg-surface-subtle dark:bg-slate-800/50 px-3 py-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 Sequential · saves coordinates · deduplicates against Supabase automatically.
               </p>
               <Button variant="secondary" onClick={readResults} loading={reading} disabled={!session?.alive} className="w-full">
@@ -632,7 +631,7 @@ function MapScraperInner() {
             subtitle={queue.length ? `${checked.size}/${queue.length} selected` : "Read the list first"}
             action={
               queue.length > 0 ? (
-                <div className="flex gap-1 text-[11px]">
+                <div className="flex gap-1 text-xs">
                   <button onClick={() => setChecked(new Set(queue.map((q) => q.position)))} className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 font-medium hover:bg-slate-200 dark:hover:bg-slate-700">All</button>
                   <button onClick={() => setChecked(new Set())} className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 font-medium hover:bg-slate-200 dark:hover:bg-slate-700">None</button>
                 </div>
@@ -640,7 +639,7 @@ function MapScraperInner() {
             }
           >
             {appendPack ? (
-              <p className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-cyan-50 px-3 py-2 text-xs text-cyan-800 ring-1 ring-inset ring-cyan-200">
+              <p className="mb-2 flex items-center justify-between gap-2 rounded-md bg-cyan-50 px-3 py-2 text-xs text-cyan-800 ring-1 ring-inset ring-cyan-200">
                 <span className="truncate">Appending into pack “{appendPack.keyword}”</span>
                 <Link href={`/jobs/${appendPack.id}`} className="shrink-0 font-medium underline">view pack</Link>
               </p>
@@ -651,7 +650,7 @@ function MapScraperInner() {
               <ul className="slim-scroll flex max-h-72 flex-col gap-1 overflow-y-auto">
                 {queue.map((q) => (
                   <li key={q.position}>
-                    <label className={cn("flex cursor-pointer items-start gap-2 rounded-xl px-2 py-1.5 text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800/60", checked.has(q.position) ? "bg-teal-50/60 dark:bg-teal-500/10" : "")}>
+                    <label className={cn("flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm transition hover:bg-surface-subtle dark:hover:bg-slate-800/60", checked.has(q.position) ? "bg-teal-50/60 dark:bg-teal-500/10" : "")}>
                       <input type="checkbox" checked={checked.has(q.position)} onChange={() => toggleCheck(q.position)} className="mt-0.5 h-4 w-4 shrink-0 accent-teal-600" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">
@@ -684,7 +683,7 @@ function MapScraperInner() {
                   ["Pending", dash.pending],
                   ["Failed", dash.failed],
                 ].map(([k, v]) => (
-                  <div key={k as string} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 py-1.5">
+                  <div key={k as string} className="rounded-md bg-surface-subtle dark:bg-slate-800/50 py-1.5">
                     <div className="truncate px-1 text-base font-bold tabular-nums">{k === "Processing" ? (dash.current || "—") : (v as number)}</div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">{k}</div>
                   </div>
@@ -695,13 +694,13 @@ function MapScraperInner() {
               {dash.target > 0 ? <ProgressBar value={dash.completed + dash.failed} max={dash.target} className="mt-2" /> : null}
               {jobId ? (
                 <div className="mt-3 flex gap-2">
-                  <Link href={`/jobs/${jobId}`} className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-100 px-3 py-2 text-sm font-medium text-white dark:text-slate-900 hover:bg-slate-800">
+                  <Link href={`/jobs/${jobId}`} className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-slate-900 dark:bg-slate-100 px-3 py-2 text-sm font-medium text-white dark:text-slate-900 hover:bg-slate-800">
                     Open pack <ArrowRight className="h-4 w-4" />
                   </Link>
-                  <button onClick={() => downloadPack("csv")} className="flex-1 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500">
+                  <button onClick={() => downloadPack("csv")} className="flex-1 rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500">
                     <Download className="mr-1 inline h-3.5 w-3.5" />CSV
                   </button>
-                  <button onClick={() => downloadPack("xlsx")} className="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
+                  <button onClick={() => downloadPack("xlsx")} className="flex-1 rounded-md bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
                     Excel
                   </button>
                 </div>
@@ -712,7 +711,7 @@ function MapScraperInner() {
           <Section title="How it works" subtitle="Real site, our scraper">
             <ol className="flex flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300">
               {["Launch, then search inside the website's own bar.", "Pan/zoom freely — Read list captures the current set.", "Tick results (or All), set max + enrichment, Start.", "Each result opens, extracts, enriches, saves to Supabase."].map((s, i) => (
-                <li key={i} className="flex gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 dark:bg-teal-500/20 text-[11px] font-bold text-teal-700 dark:text-teal-300">{i + 1}</span>{s}</li>
+                <li key={i} className="flex gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 dark:bg-teal-500/20 text-xs font-bold text-teal-700 dark:text-teal-300">{i + 1}</span>{s}</li>
               ))}
             </ol>
             <a href="https://www.google.com/maps" target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline">
@@ -739,6 +738,15 @@ function MapScraperInner() {
 }
 
 export default function MapScraperPage() {
+  if (isDemoMode) return (
+    <div className="page-content">
+      <PageHeader title="Live map scraper" eyebrow="Discovery" description="Control a map session, select listings, and organize the results in a lead pack." />
+      <Section title="Live map scraping runs locally" subtitle="Available in full workspace mode">
+        <p className="max-w-2xl text-sm text-muted">{LOCAL_ONLY_MESSAGE} Run Grapper locally to control the browser and collect new listings. Your saved lead packs remain available to explore here.</p>
+        <Link href="/jobs" className="ui-button ui-button-secondary mt-5">Explore saved packs</Link>
+      </Section>
+    </div>
+  );
   return (
     <Suspense fallback={<ProgressBar value={30} />}>
       <MapScraperInner />

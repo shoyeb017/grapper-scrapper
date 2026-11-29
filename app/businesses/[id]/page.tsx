@@ -1,4 +1,6 @@
 "use client";
+import { requestJson } from "@/lib/http-client";
+import { isDemoReadOnly } from "@/lib/runtime-mode";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -70,7 +72,7 @@ function ContactRow({
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 px-2 py-1.5">
+    <div className="flex items-center gap-1.5 rounded-md bg-surface-subtle dark:bg-slate-800/50 px-2 py-1.5">
       {icon}
       <span className="min-w-0 flex-1 truncate">{display}</span>
       {contact.isPrimary ? (
@@ -102,7 +104,7 @@ function ContactRow({
       {!contact.isPrimary ? (
         <button
           title="Set as primary"
-          onClick={onPrimary}
+          disabled={isDemoReadOnly} onClick={onPrimary}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-amber-100 hover:text-amber-600 dark:hover:bg-amber-500/10"
         >
           <Star className="h-3.5 w-3.5" />
@@ -110,7 +112,7 @@ function ContactRow({
       ) : null}
       <button
         title="Delete"
-        onClick={onDelete}
+        disabled={isDemoReadOnly} onClick={onDelete}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-500/10"
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -152,8 +154,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
 
   function load() {
     setLoading(true);
-    fetch(`/api/businesses/${id}`)
-      .then((r) => r.json())
+    requestJson(`/api/businesses/${id}`)
       .then((d) => setB(d.business))
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -365,28 +366,28 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
   const siteUrl = str("website") ? (str("website").startsWith("http") ? str("website") : `https://${str("website")}`) : "";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page-content">
       <Link href="/businesses" className="inline-flex w-fit items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800">
         <ArrowLeft className="h-4 w-4" /> Search
       </Link>
 
       {/* Header card */}
-      <div className="animate-fade-up overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      <div className="animate-fade-up overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800 bg-surface dark:bg-surface shadow-sm">
         <div className="h-20 bg-gradient-to-r from-teal-600 via-cyan-600 to-cyan-500 sm:h-24" />
         <div className="px-4 pb-4 sm:px-5">
           <div className="-mt-8 flex flex-wrap items-end gap-3">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white dark:bg-slate-900 text-2xl font-bold text-teal-700 dark:text-teal-300 shadow-md ring-1 ring-slate-200 dark:ring-slate-700">
+            <span className="flex h-16 w-16 items-center justify-center rounded-lg bg-surface dark:bg-surface text-2xl font-bold text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-700">
               {str("name").charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1 pb-1">
-              <h1 className="truncate text-lg font-bold sm:text-2xl">{str("name")}</h1>
+              <h1 className="break-words text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{str("name")}</h1>
               <p className="truncate text-sm text-slate-500 dark:text-slate-400">{str("primaryCategory") || "Business"} {[str("city"), str("country")].filter(Boolean).join(", ") ? `· ${[str("city"), str("country")].filter(Boolean).join(", ")}` : ""}</p>
             </div>
             <div className="flex flex-wrap gap-2 pb-1">
-              <Button onClick={runEnrich} loading={enriching} className="px-3 py-2 text-xs sm:px-4 sm:text-sm">
+              <Button localOnly onClick={runEnrich} loading={enriching} className="px-3 py-2 text-xs sm:px-4 sm:text-sm">
                 <RefreshCw className="h-4 w-4" /> {enriching ? "Crawling site…" : "Re-enrich website"}
               </Button>
-              <Button
+              <Button localOnly
                 variant="secondary"
                 onClick={() => {
                   setEnrich(null);
@@ -398,7 +399,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
               >
                 <RefreshCw className="h-4 w-4" /> Force re-scrape
               </Button>
-              <Button
+              <Button requiresWrite
                 variant="secondary"
                 onClick={() => (editingOverview ? setEditingOverview(false) : startOverviewEdit())}
                 className="px-3 py-2 text-xs sm:px-4 sm:text-sm"
@@ -452,13 +453,13 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
                 value={overviewForm.description ?? ""}
                 onChange={(e) => setOverviewForm((f) => ({ ...f, description: e.target.value }))}
                 rows={3}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-md border border-slate-200 bg-surface px-3 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-surface dark:text-slate-100"
               />
             </label>
           </div>
           {overviewError ? <p className="mt-2 text-sm text-rose-600 dark:text-rose-400">{overviewError}</p> : null}
           <div className="mt-3 flex gap-2">
-            <Button onClick={saveOverview} loading={overviewSaving} className="px-6">
+            <Button requiresWrite onClick={saveOverview} loading={overviewSaving} className="px-6">
               <Check className="h-4 w-4" /> Save changes
             </Button>
             <Button variant="secondary" onClick={() => setEditingOverview(false)}>Cancel</Button>
@@ -505,7 +506,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
             {!allContacts.length ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">Add one manually below, or run <span className="font-medium">Re-enrich website</span> to crawl the official site.</p>
             ) : null}
-            <div className="mt-1 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-3">
+            <div className="mt-1 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-3">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Add manually</p>
               <div className="grid gap-2 sm:grid-cols-[110px_1fr]">
                 <Select value={newContact.type} onChange={(e) => setNewContact((f) => ({ ...f, type: e.target.value }))} className="py-2">
@@ -530,7 +531,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
                 </div>
               ) : null}
               {contactError ? <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{contactError}</p> : null}
-              <Button onClick={addContact} loading={contactBusy} className="mt-2 w-full py-2 text-sm">
+              <Button requiresWrite onClick={addContact} loading={contactBusy} className="mt-2 w-full py-2 text-sm">
                 <Plus className="h-4 w-4" /> Add {newContact.type}
               </Button>
             </div>
@@ -541,7 +542,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
         <Section title="Website" subtitle="Official online presence">
           {siteUrl ? (
             <div className="flex flex-col gap-2 text-sm">
-              <a href={siteUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl bg-teal-50 dark:bg-teal-500/10 px-3 py-2.5 font-medium text-teal-700 dark:text-teal-300 hover:bg-teal-100">
+              <a href={siteUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-md bg-teal-50 dark:bg-teal-500/10 px-3 py-2.5 font-medium text-teal-700 dark:text-teal-300 hover:bg-teal-100">
                 <Globe className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{str("website")}</span>
                 <ExternalLink className="h-4 w-4 shrink-0" />
@@ -560,7 +561,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
               <iframe
                 title="map"
                 loading="lazy"
-                className="h-56 w-full rounded-xl border border-slate-200 dark:border-slate-800 sm:h-64"
+                className="h-56 w-full rounded-md border border-slate-200 dark:border-slate-800 sm:h-64"
                 src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.05}%2C${lat - 0.05}%2C${lng + 0.05}%2C${lat + 0.05}&layer=mapnik&marker=${lat}%2C${lng}`}
               />
               <p className="flex items-start gap-1.5 text-sm text-slate-600 dark:text-slate-300">
@@ -568,7 +569,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
                 {str("formattedAddress") || "—"}
               </p>
               <div className="flex flex-wrap gap-2">
-                <a className="inline-flex items-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-100 px-3 py-1.5 text-xs font-medium text-white dark:text-slate-900" target="_blank" rel="noreferrer" href={str("mapsUrl") || `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}>
+                <a className="inline-flex items-center gap-1 rounded-md bg-slate-900 dark:bg-slate-100 px-3 py-1.5 text-xs font-medium text-white dark:text-slate-900" target="_blank" rel="noreferrer" href={str("mapsUrl") || `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}>
                   <ExternalLink className="h-3.5 w-3.5" /> Open in Maps
                 </a>
                 <CopyButton value={`${lat},${lng}`} label="Copy coords" />
@@ -585,13 +586,13 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
           {socials.length ? (
             <ul className="flex flex-col gap-2 text-sm">
               {socials.map((s) => (
-                <li key={`${s.platform}|${s.url}`} className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 px-3 py-2">
+                <li key={`${s.platform}|${s.url}`} className="flex items-center gap-2 rounded-md bg-surface-subtle dark:bg-slate-800/50 px-3 py-2">
                   <Share2 className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" />
                   <a href={s.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-medium hover:text-teal-700 dark:hover:text-teal-300 hover:underline">
                     {s.url.replace(/^https?:\/\//, "")}
                   </a>
                   <Badge tone="violet">{s.platform}</Badge>
-                  <button
+                  <button disabled={isDemoReadOnly}
                     title="Delete profile"
                     onClick={() => removeSocial(s.platform, s.url)}
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-500/10"
@@ -604,7 +605,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
           ) : (
             <p className="text-sm text-slate-500 dark:text-slate-400"><NotFound what="Social profiles" /> None linked yet — add one below or enrich the website.</p>
           )}
-          <div className="mt-2 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-3">
+          <div className="mt-2 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Add manually</p>
             <div className="grid gap-2 sm:grid-cols-[140px_1fr]">
               <Select value={newSocial.platform} onChange={(e) => setNewSocial((f) => ({ ...f, platform: e.target.value }))} className="py-2">
@@ -621,7 +622,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
               />
             </div>
             {socialError ? <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{socialError}</p> : null}
-            <Button onClick={addSocial} loading={socialBusy} className="mt-2 w-full py-2 text-sm">
+            <Button requiresWrite onClick={addSocial} loading={socialBusy} className="mt-2 w-full py-2 text-sm">
               <Plus className="h-4 w-4" /> Add profile
             </Button>
           </div>
@@ -649,21 +650,21 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
         {enrich ? (
           enrich.status === "completed" || (enrich.pagesCrawled ?? 0) > 0 ? (
             <div className="grid gap-3 text-sm sm:grid-cols-3">
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="rounded-md bg-surface-subtle dark:bg-slate-800/50 p-3">
                 <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"><Mail className="h-3.5 w-3.5" /> Emails ({enrich.emails?.length ?? 0})</p>
                 {(enrich.emails ?? []).map((e) => (
                   <p key={e.value} className="truncate py-0.5 font-medium">{e.value} <span className="text-xs font-normal text-slate-400 dark:text-slate-500">· {e.category}</span></p>
                 ))}
                 {!enrich.emails?.length ? <p className="text-xs text-slate-400 dark:text-slate-500">None found</p> : null}
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="rounded-md bg-surface-subtle dark:bg-slate-800/50 p-3">
                 <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"><Phone className="h-3.5 w-3.5" /> Phones ({enrich.phones?.length ?? 0})</p>
                 {(enrich.phones ?? []).map((p) => (
                   <p key={p.value} className="truncate py-0.5 font-medium">{p.value}</p>
                 ))}
                 {!enrich.phones?.length ? <p className="text-xs text-slate-400 dark:text-slate-500">None found</p> : null}
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="rounded-md bg-surface-subtle dark:bg-slate-800/50 p-3">
                 <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400"><Share2 className="h-3.5 w-3.5" /> Socials ({enrich.socials?.length ?? 0})</p>
                 {(enrich.socials ?? []).map((s) => (
                   <p key={s.url} className="truncate py-0.5 font-medium">{s.platform} <span className="text-xs font-normal text-slate-400 dark:text-slate-500">· {s.url.replace(/^https?:\/\//, "").slice(0, 30)}</span></p>
@@ -672,7 +673,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
               </div>
             </div>
           ) : (
-            <p className="rounded-xl bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+            <p className="rounded-md bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
               Crawl failed: {enrich.reason || enrich.errors?.[0] || "site unreachable"}. The site may block bots or be offline — contact data from map sources above is unaffected.
             </p>
           )
@@ -688,7 +689,7 @@ export default function BusinessDetailPage() {  const { id } = useParams<{ id: s
             ["Place ID", str("placeId")],
             ["Last updated", str("updatedAt")],
           ].map(([k, v]) => (
-            <div key={k} className="flex items-start gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 px-3 py-2">
+            <div key={k} className="flex items-start gap-2 rounded-lg bg-surface-subtle dark:bg-slate-800/50 px-3 py-2">
               <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
               <span className="w-32 shrink-0 font-medium text-slate-500 dark:text-slate-400">{k}</span>
               <span className="min-w-0 flex-1 break-all text-slate-700 dark:text-slate-200">{v || "—"}</span>

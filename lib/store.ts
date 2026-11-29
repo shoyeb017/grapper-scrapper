@@ -1,3 +1,4 @@
+import { isDemoMode } from "@/lib/runtime-mode";
 import fs from "node:fs";
 import path from "node:path";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -62,6 +63,7 @@ function readJson<T>(file: string, fallback: T): T {
 }
 
 function writeJson(file: string, data: unknown) {
+  if (isDemoMode) throw new Error("Demo mode requires Supabase for persistent storage.");
   ensureDir();
   fs.writeFileSync(file, JSON.stringify(data, null, 2));
 }
@@ -1603,6 +1605,7 @@ export async function listJobs(): Promise<SearchJobRecord[]> {
 }
 
 export async function audit(action: string, meta: Record<string, unknown> = {}) {
+  if (isDemoMode && process.env.APP_DEMO_ALLOW_WRITES !== "true") return;
   try {
     if (!isSupabaseConfigured()) {
       ensureDir();

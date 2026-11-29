@@ -1,3 +1,4 @@
+import { isDemoReadOnly } from "@/lib/runtime-mode";
 // Export column customization ("Export Settings").
 // Source of truth is the DATABASE (system_settings) so every device and
 // browser shares the same columns. Browser localStorage is only an
@@ -5,7 +6,7 @@
 
 import { EXPORT_COLUMNS } from "@/lib/exports/exporter";
 
-const KEY = "leadscraper.exportColumns";
+const KEY = "grapper.exportColumns";
 
 function valid(cols: unknown): string[] | null {
   if (!Array.isArray(cols)) return null;
@@ -28,6 +29,7 @@ export function loadExportColumns(): string[] {
 
 // Database-first load; refreshes the local cache.
 export async function loadExportColumnsAsync(): Promise<string[]> {
+  if (isDemoReadOnly) return loadExportColumns();
   try {
     const res = await fetch("/api/settings/export-columns");
     if (res.ok) {
@@ -59,6 +61,7 @@ export function saveExportColumns(cols: string[]): void {
 // Persist to the database (and local cache). Await this in settings UI.
 export async function saveExportColumnsAsync(cols: string[]): Promise<string[]> {
   saveExportColumns(cols);
+  if (isDemoReadOnly) return cols;
   const res = await fetch("/api/settings/export-columns", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },

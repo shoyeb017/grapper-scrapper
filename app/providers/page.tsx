@@ -1,4 +1,6 @@
 "use client";
+import { requestJson } from "@/lib/http-client";
+import { PageHeader } from "@/components/workspace-ui";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Globe, MousePointerClick, RefreshCw, Terminal, Zap } from "lucide-react";
 import { Badge, HealthDot, Section, SkeletonList, statusTone } from "@/components/ui";
@@ -50,8 +52,7 @@ export default function ProvidersPage() {
 
   function load() {
     setLoading(true);
-    fetch("/api/health")
-      .then((r) => r.json())
+    requestJson("/api/health")
       .then(setHealth)
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -60,13 +61,12 @@ export default function ProvidersPage() {
   useEffect(load, []);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page-content">
       <div className="animate-fade-up flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">Providers</h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Every discovery path, its health and setup.</p>
+          <PageHeader title="Connections" eyebrow="Manage" description={<>Every discovery path, its health and setup.</>} />
         </div>
-        <button onClick={load} className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+        <button onClick={load} className="inline-flex items-center gap-1.5 rounded-md bg-surface dark:bg-surface px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-slate-700 hover:bg-surface-subtle dark:hover:bg-slate-800/60">
           <RefreshCw className="h-4 w-4" /> Re-check
         </button>
       </div>
@@ -93,7 +93,7 @@ export default function ProvidersPage() {
                 }
               >
                 <div className="mb-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                     <Icon className="h-4 w-4" />
                   </span>
                   <span className="text-xs">{h?.message ?? "Checking…"}</span>
@@ -119,7 +119,7 @@ export default function ProvidersPage() {
             ["2. Failure detected", "Auth, quota, rate-limit, timeout or empty results trigger fallback."],
             ["3. Fallback runs", "The second provider runs; every attempt is stored on the job."],
           ].map(([t, d]) => (
-            <li key={t} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+            <li key={t} className="rounded-md bg-surface-subtle dark:bg-slate-800/50 p-3">
               <p className="font-semibold text-slate-900 dark:text-white">{t}</p>
               <p className="mt-0.5 text-xs">{d}</p>
             </li>

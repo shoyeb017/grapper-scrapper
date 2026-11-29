@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Download, X } from "lucide-react";
+import { Modal, Alert } from "@/components/workspace-ui";
+import { loadExportColumnsAsync } from "@/lib/export-settings";
 import { Button, Section, Select } from "@/components/ui";
 import { businessToRow, mergeExportRows, EXPORT_COLUMNS, type ExportRow } from "@/lib/exports/exporter";
 import { cn } from "@/lib/cn";
@@ -20,6 +22,7 @@ export function ExportPacksOverlay({ jobIds, onClose }: { jobIds: string[]; onCl
   const [mergeKey, setMergeKey] = useState("none");
   const [format, setFormat] = useState<"csv" | "xlsx">("xlsx");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,23 +31,21 @@ export function ExportPacksOverlay({ jobIds, onClose }: { jobIds: string[]; onCl
       const rows: PackBiz[] = [];
       const names: string[] = [];
       try {
-        const c = await fetch("/api/settings/export-columns").then((r) => (r.ok ? r.json() : null));
-        if (!cancelled && c?.columns?.length) {
-          setColumns(Array.from(new Set([...(c.columns as string[]), "Pack Names"])));
-        }
+        const configured = await loadExportColumnsAsync();
+        if (!cancelled) setColumns(Array.from(new Set([...configured, "Pack Names"])));
       } catch {
         /* keep defaults */
       }
       for (const id of jobIds) {
         try {
           const d = await fetch(`/api/jobs/${id}`).then((r) => (r.ok ? r.json() : null));
-          if (!d?.job) continue;
+          if (!d?.job) { if (!cancelled) setError("Some packs could not be loaded. Close this preview and try again before exporting."); continue; }
           names.push(String(d.job.keyword ?? id));
           for (const b of (d.businesses ?? []) as Record<string, unknown>[]) {
             rows.push({ packId: id, packName: String(d.job.keyword ?? id), biz: b });
           }
         } catch {
-          /* skip failed pack */
+          if (!cancelled) setError("Some packs could not be loaded. Please close this preview and try again.");
         }
       }
       if (!cancelled) {
@@ -84,6 +85,7 @@ export function ExportPacksOverlay({ jobIds, onClose }: { jobIds: string[]; onCl
 
   async function download() {
     setBusy(true);
+    setError(null);
     try {
       const res = await fetch("/api/export/packs", {
         method: "POST",
@@ -95,23 +97,18 @@ export function ExportPacksOverlay({ jobIds, onClose }: { jobIds: string[]; onCl
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `packs-${Date.now()}.${format}`;
+      a.download = `grapper-packs-${Date.now()}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not download your export. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[1003] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-      <div
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:bg-slate-900 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Export selected packs"
-      >
+    <Modal label="Export selected packs" onClose={onClose}>
         <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">Export {jobIds.length} pack{jobIds.length === 1 ? "" : "s"} together</p>
@@ -119,21 +116,22 @@ export function ExportPacksOverlay({ jobIds, onClose }: { jobIds: string[]; onCl
               {loading ? "Loading pack rows…" : `${all.length} rows → ${built.length} after ${mergeKey === "none" ? "no merge" : `merge on ${mergeKey}`} · Packs: ${packNames.join(", ").slice(0, 120)}`}
             </p>
           </div>
-          <button onClick={onClose} aria-label="Close export" className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+          <button onClick={onClose} aria-label="Close export" className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-800">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="slim-scroll flex-1 overflow-y-auto px-4 py-3">
+        {error && <Alert tone="error" className="mx-4 mt-3">{error}</Alert>}
+        <div className="slim-scroll min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Section title="Merge / unique" subtitle="Pick a field to merge duplicate rows">
-              <Select value={mergeKey} onChange={(e) => setMergeKey(e.target.value)}>
+              <Select aria-label="Merge duplicate export rows" value={mergeKey} onChange={(e) => setMergeKey(e.target.value)}>
                 <option value="none">No merge — keep every row</option>
                 {["Business Name", "Website", "Phone", "Email", "Address", "Maps URL", "Place ID"].map((c) => (
                   <option key={c} value={c}>Merge on {c} (unique)</option>
                 ))}
               </Select>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
                 Merged cells join with comma — every phone, email, social and Pack Name is kept.
               </p>
             </Section>
@@ -142,26 +140,27 @@ export function ExportPacksOverlay({ jobIds, onClose }: { jobIds: string[]; onCl
                 {(["csv", "xlsx"] as const).map((f) => (
                   <button
                     key={f}
+                    aria-pressed={format === f}
                     onClick={() => setFormat(f)}
-                    className={cn("flex-1 rounded-xl border-2 px-3 py-2 text-sm font-medium", format === f ? "border-emerald-500 bg-emerald-50/60" : "border-slate-200 dark:border-slate-800")}
+                    className={cn("flex-1 rounded-md border-2 px-3 py-2 text-sm font-medium", format === f ? "border-teal-600 bg-accent text-foreground" : "border-slate-200 dark:border-slate-800")}
                   >
                     {f === "csv" ? "CSV" : "Excel"}
                   </button>
                 ))}
               </div>
-              <Button variant="success" onClick={download} loading={busy} disabled={loading || !built.length} className="mt-2 w-full">
+              <Button variant="success" onClick={download} loading={busy} disabled={loading || !built.length || !!error} className="mt-2 w-full">
                 <Download className="h-4 w-4" /> Download {built.length} rows
               </Button>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
                 Columns come from Export Settings ({cols.length} columns + required Pack Names).{" "}
                 <a href="/exports" className="font-medium text-teal-600 hover:underline">Change in Export Settings →</a>
               </p>
             </Section>
           </div>
 
-          <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <div className="mt-3 overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800">
             <div className="slim-scroll max-h-72 overflow-auto">
-              <table className="dtable min-w-full">
+              <table className="data-table min-w-full">
                 <thead className="sticky top-0">
                   <tr>
                     {cols.map((c) => (
@@ -191,7 +190,6 @@ export function ExportPacksOverlay({ jobIds, onClose }: { jobIds: string[]; onCl
             ) : null}
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

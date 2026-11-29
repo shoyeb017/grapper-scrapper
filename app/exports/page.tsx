@@ -1,4 +1,6 @@
 "use client";
+import { PageHeader, Alert } from "@/components/workspace-ui";
+import { isDemoReadOnly } from "@/lib/runtime-mode";
 import { useEffect, useRef, useState } from "react";
 import { CheckSquare, Download, FileSpreadsheet, FileText, Settings2, Square } from "lucide-react";
 import { Button, Section } from "@/components/ui";
@@ -11,11 +13,13 @@ export default function ExportSettingsPage() {
   const [cols, setCols] = useState<string[]>([...EXPORT_COLUMNS]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const [dbState, setDbState] = useState<"loading" | "ready" | "offline">("loading");
 
   useEffect(() => {
     // Database is the source of truth; local cache paints instantly.
     setCols(loadExportColumns());
+    if (isDemoReadOnly) { setDbState("ready"); return; }
     fetch("/api/settings/export-columns")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -86,39 +90,41 @@ export default function ExportSettingsPage() {
 
   async function download() {
     setBusy(true);
+    setDownloadError(null);
     try {
       const res = await fetch("/api/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ format, columns: cols }),
       });
+      if (!res.ok) throw new Error("Could not download the export. Please try again.");
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `businesses-${Date.now()}.${format}`;
+      a.download = `grapper-businesses-${Date.now()}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
+    } catch (cause) {
+      setDownloadError(cause instanceof Error ? cause.message : "Download failed.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="page-content">
       <div className="animate-fade-up">
-        <h1 className="text-xl font-bold sm:text-2xl">Export Settings</h1>
-        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-          Customize your export columns once — the checked columns are used for newest-search downloads,
-          scraped-pack downloads and quick downloads. Stored in the database, shared by all devices.{" "}
+        <PageHeader title="Export settings" eyebrow="Manage" description={<>Customize your export columns once — the checked columns are used for newest-search downloads,
+          scraped-pack downloads and quick downloads. {isDemoReadOnly ? "Stored in this browser for the demo." : "Stored in the database, shared by all devices."}{" "}
           {dbState === "ready" ? (
-            <span className="font-medium text-emerald-600">{saved ? "Saved ✓" : "Synced with database ✓"}</span>
+            <span className="font-medium text-emerald-600">{isDemoReadOnly ? "Saved in this browser" : saved ? "Saved ✓" : "Synced with database ✓"}</span>
           ) : dbState === "offline" ? (
             <span className="font-medium text-amber-600 dark:text-amber-400">Database unreachable — saved on this device only</span>
-          ) : null}
-        </p>
+          ) : null}</>} />
       </div>
 
+      {downloadError && <Alert tone="error">{downloadError}</Alert>}
       <Section
         title={`Columns (${cols.length}/${EXPORT_COLUMNS.length})`}
         subtitle="Only checked columns will download anywhere in the app — Shift+click selects a whole range"
@@ -137,16 +143,17 @@ export default function ExportSettingsPage() {
           </div>
         }
       >
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="column-picker slim-scroll grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
           {EXPORT_COLUMNS.map((c) => {
             const on = cols.includes(c);
             return (
               <button
                 key={c}
+                aria-pressed={on}
                 onClick={(e) => toggleRange(e, c)}
                 title="Click to toggle — Shift+click to toggle a range"
                 className={cn(
-                  "flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition",
+                  "flex items-center gap-2 rounded-md border px-3 py-2 text-left text-sm transition",
                   on ? "border-teal-300 dark:border-teal-500 bg-teal-50/60 dark:bg-teal-500/10 font-medium" : "border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400"
                 )}
               >
@@ -173,13 +180,14 @@ export default function ExportSettingsPage() {
             return (
               <button
                 key={f.id}
+                aria-pressed={active}
                 onClick={() => setFormat(f.id)}
                 className={cn(
-                  "flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition",
-                  active ? "border-emerald-500 bg-emerald-50/60" : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                  "flex items-center gap-3 rounded-lg border-2 p-3.5 text-left transition",
+                  active ? "border-teal-600 bg-accent text-foreground" : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
                 )}
               >
-                <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl", active ? "bg-emerald-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400")}>
+                <span className={cn("flex h-10 w-10 items-center justify-center rounded-md", active ? "bg-emerald-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400")}>
                   <Icon className="h-5 w-5" />
                 </span>
                 <span>

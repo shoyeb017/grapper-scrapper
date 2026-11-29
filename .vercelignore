@@ -1,0 +1,7 @@
+node_modules
+.next
+.data
+scaffold-tmp
+.git
+.env*
+!.env.example

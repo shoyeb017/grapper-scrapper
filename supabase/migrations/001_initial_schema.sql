@@ -1,5 +1,5 @@
 -- 001_initial_schema.sql
--- Business Lead Scraper & Company Intelligence Platform
+-- Grapper | Business Discovery Platform
 -- Core normalized schema. No review data by design.
 
 create extension if not exists "pgcrypto";

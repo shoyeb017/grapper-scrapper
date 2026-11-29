@@ -1,3 +1,4 @@
+import { isDemoMode, DEMO_RESULT_LIMIT } from "@/lib/runtime-mode";
 import { randomUUID } from "node:crypto";
 import { orchestrateSearch } from "@/lib/providers/orchestrator";
 import { persistBusinesses, saveJob, audit, applyEnrichment, getJobPackage, type SearchJobRecord } from "@/lib/store";
@@ -73,7 +74,7 @@ export async function enrichDiscovered(
 ): Promise<{ enrichedCount: number; enrichment: EnrichSummary[] }> {
   let enrichedCount = 0;
   const enrichment: EnrichSummary[] = [];
-  if (opts.enrichWebsite === false) return { enrichedCount, enrichment };
+  if (isDemoMode || opts.enrichWebsite === false) return { enrichedCount, enrichment };
   const withSite = saved.filter((b) => b.website);
   if (withSite.length === 0) {
     emit({ t: "log", tone: "dim", message: "No websites discovered — skipping enrichment" });
@@ -147,6 +148,13 @@ export async function enrichDiscovered(
 }
 
 export async function runDiscovery(input: DiscoveryInput, emit: PipelineEmit = noop): Promise<DiscoveryOutput> {
+  if (isDemoMode) {
+    input = { ...input, limit: Math.min(input.limit ?? DEMO_RESULT_LIMIT, DEMO_RESULT_LIMIT),
+      discoveryProvider: "google_places", primaryProvider: "google_places", fallbackProvider: undefined,
+      enrichWebsite: false, discoverContacts: false, discoverSocial: false };
+    emit({ t: "log", tone: "info", message: "Demo: Google Places only, up to 20 results, website enrichment disabled." });
+  }
+
   const jobId = randomUUID();
   const baseJob: SearchJobRecord = {
     id: jobId,

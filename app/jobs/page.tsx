@@ -1,4 +1,7 @@
 "use client";
+import { requestJson } from "@/lib/http-client";
+import { PageHeader } from "@/components/workspace-ui";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronDown, ChevronUp, MapPin, Package, PackageOpen, Plus, RefreshCw, X, Zap } from "lucide-react";
@@ -51,9 +54,9 @@ export default function PackagesPage() {
   // Persist view + filters per user request ("it should save the state").
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem("leadscraper.packsView");
+      const raw = window.localStorage.getItem("grapper.packsView");
       if (raw === "list" || raw === "full") setView(raw);
-      const f = window.localStorage.getItem("leadscraper.packsFilters");
+      const f = window.localStorage.getItem("grapper.packsFilters");
       if (f) {
         const s = JSON.parse(f) as { kind?: string; sort?: string; query?: string };
         if (s.kind === "all" || s.kind === "normal" || s.kind === "map-session") setKindFilter(s.kind);
@@ -67,7 +70,7 @@ export default function PackagesPage() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem("leadscraper.packsView", view);
+      window.localStorage.setItem("grapper.packsView", view);
     } catch {
       /* ignore */
     }
@@ -75,7 +78,7 @@ export default function PackagesPage() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem("leadscraper.packsFilters", JSON.stringify({ kind: kindFilter, sort, query }));
+      window.localStorage.setItem("grapper.packsFilters", JSON.stringify({ kind: kindFilter, sort, query }));
     } catch {
       /* ignore */
     }
@@ -94,8 +97,7 @@ export default function PackagesPage() {
 
   function load() {
     setLoading(true);
-    fetch("/api/jobs")
-      .then((r) => r.json())
+    requestJson("/api/jobs")
       .then((d) => setJobs(d.jobs ?? []))
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -104,7 +106,8 @@ export default function PackagesPage() {
   useEffect(load, []);
 
   async function removePackage(id: string) {
-    await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+    const response = await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Could not delete the pack. Please try again.");
     setJobs((prev) => prev.filter((j) => j.id !== id));
     setSelected((s) => {
       const n = new Set(s);
@@ -202,10 +205,7 @@ export default function PackagesPage() {
     <div className={cn("flex flex-col gap-4", panelVisible && !minimized ? "pb-72 sm:pb-48" : panelVisible ? "pb-16" : "")}>
       <div className="animate-fade-up flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">Scraped Packs</h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            Every scraping creates a pack — open one to see only its own results, enrich and download them.
-          </p>
+          <PageHeader title="Lead packs" eyebrow="Workspace" description={<>Every scraping creates a pack — open one to see only its own results, enrich and download them.</>} />
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
             {(
               [
@@ -227,8 +227,8 @@ export default function PackagesPage() {
               </button>
             ))}
             <span className="inline-flex overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <button onClick={() => setView("full")} className={cn("px-3 py-1.5 font-medium", view === "full" ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-500")}>Full view</button>
-              <button onClick={() => setView("list")} className={cn("px-3 py-1.5 font-medium", view === "list" ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-500")}>List view</button>
+              <button aria-pressed={view === "full"} onClick={() => setView("full")} className={cn("px-3 py-1.5 font-medium", view === "full" ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-500")}>Full view</button>
+              <button aria-pressed={view === "list"} onClick={() => setView("list")} className={cn("px-3 py-1.5 font-medium", view === "list" ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : "text-slate-500")}>List view</button>
             </span>
           </div>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -247,10 +247,10 @@ export default function PackagesPage() {
               Export {selected.size} pack{selected.size === 1 ? "" : "s"}
             </Button>
           ) : null}
-          <button onClick={load} className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+          <button onClick={load} className="inline-flex items-center gap-1.5 rounded-md bg-surface dark:bg-surface px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-slate-700 hover:bg-surface-subtle dark:hover:bg-slate-800/60">
             <RefreshCw className="h-4 w-4" /> Refresh
           </button>
-          <Link href="/search" className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2 text-sm font-medium text-white hover:bg-teal-700">
+          <Link href="/search" className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-2 text-sm font-medium text-white hover:bg-teal-700">
             <Plus className="h-4 w-4" /> New scraping
           </Link>
         </div>
@@ -259,7 +259,7 @@ export default function PackagesPage() {
       {panelVisible ? (
         <div className="fixed inset-x-3 bottom-3 z-[1000] sm:left-auto sm:right-6 sm:bottom-6 sm:w-[440px]">
           {minimized ? (
-            <div className="flex w-full items-center gap-1.5 rounded-2xl bg-slate-900/95 py-2 pl-4 pr-2 text-sm text-white shadow-2xl backdrop-blur">
+            <div className="flex w-full items-center gap-1.5 rounded-lg bg-slate-900/95 py-2 pl-4 pr-2 text-sm text-white shadow-sm ">
               <button
                 type="button"
                 onClick={() => setMinimized(false)}
@@ -281,15 +281,15 @@ export default function PackagesPage() {
                   type="button"
                   onClick={dismissPanel}
                   aria-label="Dismiss enrich panel"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-surface/10 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               ) : null}
             </div>
           ) : (
-          <div className="flex max-h-[calc(100dvh-120px)] flex-col gap-3 overflow-y-auto slim-scroll rounded-2xl">
-          <Section title={`Enrich packs pack-by-pack${selected.size ? ` — ${selected.size} selected` : ""}`} subtitle="Runs one pack fully, then the next. Live log below." className="shadow-2xl ring-1 ring-slate-900/10 dark:ring-white/10"
+          <div className="flex max-h-[calc(100dvh-120px)] flex-col gap-3 overflow-y-auto slim-scroll rounded-lg">
+          <Section title={`Enrich packs pack-by-pack${selected.size ? ` — ${selected.size} selected` : ""}`} subtitle="Runs one pack fully, then the next. Live log below." className="shadow-sm ring-1 ring-slate-900/10 dark:ring-white/10"
             action={
               <button
                 type="button"
@@ -301,7 +301,7 @@ export default function PackagesPage() {
               </button>
             }>
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={enrichSelected} loading={enriching} disabled={!selected.size}>
+              <Button localOnly onClick={enrichSelected} loading={enriching} disabled={!selected.size}>
                 <Zap className="h-4 w-4" /> {enriching ? "Enriching…" : `Enrich ${selected.size} pack${selected.size === 1 ? "" : "s"}`}
               </Button>
               <Button variant="success" onClick={() => setExportOpen(true)} disabled={!selected.size}>
@@ -313,7 +313,7 @@ export default function PackagesPage() {
                 <button onClick={() => { setSelected(new Set()); range.reset(); }} className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 font-medium hover:bg-slate-200 dark:hover:bg-slate-700">Clear</button>
               </span>
             </div>
-            <p className="mt-2 text-[11px] text-slate-400 dark:text-slate-500">Tip: tick one pack, then Shift+click another to select everything between.</p>
+            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">Tip: tick one pack, then Shift+click another to select everything between.</p>
             {/* Fixed-height progress block so the list below never jumps */}
             <div className="mt-3 min-h-[44px]">
               {packProgress ? (
@@ -332,7 +332,7 @@ export default function PackagesPage() {
               ) : null}
             </div>
             {notice ? (
-              <p className="mt-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">{notice}</p>
+              <p className="mt-2 rounded-md bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">{notice}</p>
             ) : null}
           </Section>
           {(enriching || lines.length > 0) ? (
@@ -356,19 +356,19 @@ export default function PackagesPage() {
           icon={PackageOpen}
           title="No scraped packs yet"
           hint="Start a scraping and it will appear here as its own pack with its own results, enrichment and downloads."
-          action={<Link href="/search" className="mt-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white">Create your first scraped pack</Link>}
+          action={<Link href="/search" className="mt-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-medium text-white">Create your first scraped pack</Link>}
         />
       ) : (
         <>
           {shownJobs.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-surface p-6 text-center text-sm text-slate-500 dark:text-slate-400">
               No {kindFilter === "map-session" ? "Map Session" : "Normal"} packs yet — try another filter.
             </p>
           ) : null}
           {view === "list" ? (
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-              <div className="slim-scroll overflow-x-auto">
-                <table className="dtable min-w-full">
+            <div className="overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800 bg-surface dark:bg-surface shadow-sm">
+              <div className="slim-scroll table-scroll overflow-x-auto">
+                <table className="data-table dtable min-w-full">
                   <thead>
                     <tr>
                       <th className="w-10 px-3 py-3"><input type="checkbox" checked={shownJobs.length > 0 && shownJobs.every((j) => selected.has(j.id))} onChange={() => (shownJobs.every((j) => selected.has(j.id)) ? (setSelected(new Set()), range.reset()) : selectShown())} className="h-4 w-4 accent-teal-600" aria-label="Select all packs" title={rangeSelectTitle} /></th>
@@ -402,7 +402,7 @@ export default function PackagesPage() {
           {view === "full" ? (
           <ul className="grid gap-3 md:grid-cols-2">
           {shownJobs.map((j) => (
-            <li key={j.id} className={cn("flex flex-col rounded-2xl border bg-white dark:bg-slate-900 p-4 shadow-sm", selected.has(j.id) ? "border-teal-400 ring-2 ring-teal-100 dark:ring-teal-500/30" : "border-slate-200/80 dark:border-slate-800")}>
+            <li key={j.id} className={cn("flex flex-col rounded-lg border bg-surface dark:bg-surface p-4 shadow-sm", selected.has(j.id) ? "border-teal-400 ring-2 ring-teal-100 dark:ring-teal-500/30" : "border-slate-200/80 dark:border-slate-800")}>
               <div className="flex items-start gap-3">
                 <input
                   type="checkbox"
@@ -411,7 +411,7 @@ export default function PackagesPage() {
                   className="mt-1 h-5 w-5 shrink-0 accent-teal-600"
                   {...range.box(j.id, shownIds, selected, setSelected)}
                 />
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-500 text-white">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-[var(--accent-text)]">
                   <Package className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -419,7 +419,7 @@ export default function PackagesPage() {
                   <p className="flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">
                     <MapPin className="h-3 w-3 shrink-0" />{j.locationText}{j.category ? ` · ${j.category}` : ""}
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
                     <CalendarDays className="h-3 w-3" />{new Date(j.createdAt).toLocaleString()}
                   </p>
                 </div>
@@ -436,7 +436,7 @@ export default function PackagesPage() {
                   ["Dupes", j.totalDuplicates],
                   ["Errors", j.totalFailed],
                 ].map(([k, v]) => (
-                  <div key={k as string} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 py-1.5">
+                  <div key={k as string} className="rounded-md bg-surface-subtle dark:bg-slate-800/50 py-1.5">
                     <div className="text-base font-bold tabular-nums">{v as number}</div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">{k}</div>
                   </div>
@@ -453,16 +453,16 @@ export default function PackagesPage() {
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800/70 pt-3">
                 <Link
                   href={`/jobs/${j.id}`}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-100 px-3 py-2 text-sm font-medium text-white dark:text-slate-900 hover:bg-slate-800"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-slate-900 dark:bg-slate-100 px-3 py-2 text-sm font-medium text-white dark:text-slate-900 hover:bg-slate-800"
                 >
                   Open pack <ArrowRight className="h-4 w-4" />
                 </Link>
-                <button onClick={() => setOpen(open === j.id ? null : j.id)} className="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                <button onClick={() => setOpen(open === j.id ? null : j.id)} className="rounded-md bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
                   {open === j.id ? "Hide attempts" : "Attempts"}
                 </button>
                 <ConfirmButton title="Delete" confirmTitle="Delete pack?" onConfirm={() => removePackage(j.id)} />
               </div>
-              <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500">Deleting removes the pack and its exclusive leads from Search. Leads shared with other packs are kept.</p>
+              <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">Deleting removes the pack and its exclusive leads from Search. Leads shared with other packs are kept.</p>
 
               {open === j.id ? (
                 <ul className="mt-2 flex flex-col gap-1 border-t border-slate-100 dark:border-slate-800/70 pt-2 text-xs">

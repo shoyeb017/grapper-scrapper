@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, useId, cloneElement, isValidElement, type ButtonHTMLAttributes, type ReactNode } from "react";
 import {
   AtSign,
   Check,
@@ -13,6 +13,7 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
+import { isDemoMode, isDemoReadOnly, LOCAL_ONLY_MESSAGE } from "@/lib/runtime-mode";
 import { cn } from "@/lib/cn";
 
 /* ---------- Pack type ---------- */
@@ -31,15 +32,7 @@ export function packKind(job: {
 
 export function PackBadge({ job, className }: { job: { providerAttempts?: { provider?: string; status?: string }[] | unknown }; className?: string }) {
   const kind = packKind(job);
-  return kind === "map-session" ? (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-teal-600 to-cyan-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm shadow-teal-600/30", className)}>
-      <MapPinned className="h-3.5 w-3.5" /> Map Session
-    </span>
-  ) : (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-teal-700 px-2.5 py-0.5 text-xs font-semibold text-white dark:bg-teal-600", className)}>
-      <Layers className="h-3.5 w-3.5" /> Normal
-    </span>
-  );
+  return <Badge tone="gray" className={className}>{kind === "map-session" ? <MapPinned className="h-3.5 w-3.5" /> : <Layers className="h-3.5 w-3.5" />}{kind === "map-session" ? "Live map" : "Search pack"}</Badge>;
 }
 
 /* ---------- Buttons ---------- */
@@ -47,28 +40,26 @@ export function PackBadge({ job, className }: { job: { providerAttempts?: { prov
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "success" | "dark";
 
 const buttonStyles: Record<ButtonVariant, string> = {
-  primary:
-    "bg-gradient-to-r from-teal-600 via-cyan-600 to-teal-600 text-white shadow-md shadow-teal-600/25 hover:shadow-lg hover:shadow-teal-600/40 hover:brightness-110 dark:shadow-teal-500/20",
-  secondary:
-    "bg-white text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800",
-  danger: "bg-rose-600 text-white shadow-sm shadow-rose-600/25 hover:bg-rose-500 dark:shadow-rose-500/20",
-  ghost: "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-  success:
-    "bg-emerald-600 text-white shadow-sm shadow-emerald-600/25 hover:bg-emerald-500 dark:shadow-emerald-500/20",
-  dark: "bg-slate-900 text-white hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200",
+  primary: "ui-button-primary", secondary: "ui-button-secondary", danger: "ui-button-danger",
+  ghost: "ui-button-ghost", success: "ui-button-primary", dark: "ui-button-secondary",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  localOnly?: boolean;
+  requiresWrite?: boolean;
   variant?: ButtonVariant;
   loading?: boolean;
 }
 
-export function Button({ variant = "primary", loading, className, children, disabled, ...rest }: ButtonProps) {
+export function Button({ variant = "primary", loading, className, children, disabled, localOnly, requiresWrite, title, ...rest }: ButtonProps) {
   return (
     <button
-      disabled={disabled || loading}
+      type="button"
+      aria-busy={loading || undefined}
+      disabled={disabled || loading || (localOnly && isDemoMode) || (requiresWrite && isDemoReadOnly)}
+      title={localOnly && isDemoMode ? LOCAL_ONLY_MESSAGE : requiresWrite && isDemoReadOnly ? "Read-only demo: available when running locally." : title}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0",
+        "ui-button",
         buttonStyles[variant],
         className
       )}
@@ -92,73 +83,27 @@ export function Spinner({ className }: { className?: string }) {
 /* ---------- Cards & sections ---------- */
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <div className={cn("lift rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)] backdrop-blur transition-colors duration-300 sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70 dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)]", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("ui-panel", className)}>{children}</div>;
 }
 
-export function StatCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  tone = "indigo",
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string | number;
-  sub?: string;
+export function StatCard({ icon: Icon, label, value, sub }: {
+  icon: LucideIcon; label: string; value: string | number; sub?: string;
   tone?: "indigo" | "emerald" | "amber" | "sky" | "violet" | "rose";
 }) {
-  const tones: Record<string, string> = {
-    indigo: "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300",
-    emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300",
-    amber: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300",
-    sky: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300",
-    violet: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300",
-    rose: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300",
-  };
-  return (
-    <Card className="group flex items-start gap-3 transition-transform duration-200 hover:-translate-y-0.5">
-      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3", tones[tone])}>
-        <Icon className="h-5 w-5" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</span>
-        <span className="block truncate text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{value}</span>
-        {sub ? <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{sub}</span> : null}
-      </span>
-    </Card>
-  );
+  return <Card className="flex items-start justify-between gap-3">
+    <div className="min-w-0"><p className="metric-label">{label}</p><p className="metric-value mt-2">{value}</p>{sub && <p className="ui-hint mt-1">{sub}</p>}</div>
+    <span className="metric-icon"><Icon className="h-[18px] w-[18px]" /></span>
+  </Card>;
 }
 
-export function Section({
-  title,
-  subtitle,
-  action,
-  className,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  action?: ReactNode;
-  className?: string;
-  children: ReactNode;
+export function Section({ title, subtitle, action, className, children }: {
+  title: string; subtitle?: string; action?: ReactNode; className?: string; children: ReactNode;
 }) {
-  return (
-    <section className={cn("rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)] backdrop-blur transition-colors duration-300 sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/70 dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)]", className)}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h2>
-          {subtitle ? <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p> : null}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
+  const id = useId();
+  return <section className={cn("ui-panel", className)} aria-labelledby={id}>
+    <div className="panel-heading"><div className="min-w-0"><h2 className="panel-title" id={id}>{title}</h2>{subtitle && <p className="panel-description">{subtitle}</p>}</div>{action && <div className="flex flex-wrap items-center gap-2">{action}</div>}</div>
+    {children}
+  </section>;
 }
 
 /* ---------- Badges & dots ---------- */
@@ -177,7 +122,7 @@ const badgeStyles: Record<Tone, string> = {
 export function Badge({ tone = "gray", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium", badgeStyles[tone], className)}>
-      {children}
+      {tone === "green" && <Check className="h-3 w-3" aria-hidden="true" />}{typeof children === "string" ? children.replaceAll("_", " ") : children}
     </span>
   );
 }
@@ -221,51 +166,25 @@ export function ProviderBadge({ provider }: { provider: string }) {
 /* ---------- Forms ---------- */
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
-  return (
-    <label className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</span>
-      {children}
-      {hint ? <span className="text-[11px] text-slate-400 dark:text-slate-500">{hint}</span> : null}
-    </label>
-  );
+  const id = useId();
+  const child = isValidElement<{ id?: string; "aria-describedby"?: string }>(children) ? children : null;
+  const inputId = child?.props.id ?? id;
+  return <div className={cn("ui-field", className)}>
+    <label htmlFor={inputId} className="ui-label">{label}</label>
+    {child ? cloneElement(child, { id: inputId, "aria-describedby": [child.props["aria-describedby"], hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined }) : children}
+    {hint && <span id={`${id}-hint`} className="ui-hint">{hint}</span>}
+  </div>;
 }
-
-const inputBase =
-  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-500 dark:focus:ring-teal-500/20";
-
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cn(inputBase, props.className)} />;
+  return <input aria-label={!props.id ? props["aria-label"] ?? props.placeholder : undefined} {...props} className={cn("ui-input", props.className)} />;
 }
-
 export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={cn(inputBase, "pr-8", props.className)} />;
+  return <select {...props} className={cn("ui-input pr-8", props.className)} />;
 }
-
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex items-center gap-2.5 rounded-xl px-1 py-1 text-left text-sm text-slate-700 transition dark:text-slate-200"
-    >
-      <span
-        className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200",
-          checked ? "bg-gradient-to-r from-teal-600 to-cyan-600 shadow-sm shadow-teal-600/30" : "bg-slate-200 dark:bg-slate-700"
-        )}
-      >
-        <span
-          className={cn(
-            "inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform",
-            checked ? "translate-x-6" : "translate-x-1"
-          )}
-        />
-      </span>
-      {label}
-    </button>
-  );
+export function Toggle({ checked, onChange, label, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="ui-switch disabled:opacity-50">
+    <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span><span>{label}</span>
+  </button>;
 }
 
 /* ---------- Feedback ---------- */
@@ -273,9 +192,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 export function ProgressBar({ value, max = 100, className }: { value: number; max?: number; className?: string }) {
   const pct = Math.min(100, Math.max(0, (value / max) * 100));
   return (
-    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800", className)}>
+    <div role="progressbar" aria-label="Progress" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} className={cn("h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle", className)}>
       <div
-        className="h-full animate-gradient rounded-full bg-gradient-to-r from-teal-500 via-cyan-500 to-teal-500 transition-all duration-500"
+        className="h-full rounded-full bg-primary transition-[width] duration-300"
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -288,7 +207,8 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function SkeletonList({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2" role="status" aria-label="Loading results">
+      <span className="sr-only">Loading results...</span>
       {Array.from({ length: rows }).map((_, i) => (
         <Skeleton key={i} className="h-12 w-full" />
       ))}
@@ -308,8 +228,8 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-10 text-center dark:border-slate-700 dark:bg-slate-900/40">
-      <span className="flex h-12 w-12 animate-float items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm dark:bg-slate-800 dark:text-slate-500">
+    <div className="empty-state">
+      <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-subtle text-muted">
         <Icon className="h-6 w-6" />
       </span>
       <p className="font-medium text-slate-700 dark:text-slate-200">{title}</p>
@@ -350,7 +270,7 @@ export function Completeness({ value }: { value: number }) {
 
 export function NotFound({ what }: { what: string }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-slate-300 bg-surface-subtle px-2 py-0.5 text-xs font-medium text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500">
       {what} not found
     </span>
   );
@@ -430,9 +350,10 @@ export function SocialIcons({
   iconClass?: string;
 }) {
   const found = new Map((links ?? []).map((s) => [s.platform.toLowerCase(), s.url]));
+  if (found.size === 0) return <NotFound what="Social profiles" />;
   return (
-    <span className="inline-flex items-center gap-[3px]" role="group" aria-label="Social media presence">
-      {SOCIAL_PLATFORMS.map((p) => {
+    <span className="inline-flex max-w-full flex-wrap items-center gap-1" role="group" aria-label="Social media presence">
+      {SOCIAL_PLATFORMS.filter(p => found.has(p.key)).map((p) => {
         const url = found.get(p.key);
         const Icon = p.icon;
         const icon = <Icon className={cn(iconClass, url ? p.color : "text-slate-300 dark:text-slate-700")} />;
@@ -442,9 +363,10 @@ export function SocialIcons({
             href={url}
             target="_blank"
             rel="noreferrer"
+            aria-label={`Open ${p.label} profile`}
             title={`${p.label} found — open profile`}
             onClick={(e) => e.stopPropagation()}
-            className="rounded p-[1px] transition hover:scale-110 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded p-[1px] transition  hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             {icon}
           </a>
@@ -460,48 +382,26 @@ export function SocialIcons({
 
 /* ---------- Two-tap delete confirm ---------- */
 
-export function ConfirmButton({
-  onConfirm,
-  title = "Delete",
-  confirmTitle = "Confirm?",
-  busy,
-  className,
-}: {
-  onConfirm: () => void | Promise<void>;
-  title?: string;
-  confirmTitle?: string;
-  busy?: boolean;
-  className?: string;
+export function ConfirmButton({ onConfirm, title = "Delete", confirmTitle = "Confirm?", busy, className, compact = false, label }: {
+  onConfirm: () => void | Promise<void>; title?: string; confirmTitle?: string; busy?: boolean; className?: string; compact?: boolean; label?: string;
 }) {
   const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const t = setTimeout(() => setArmed(false), 4000);
-    return () => clearTimeout(t);
-  }, [armed]);
-  return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => {
-        if (armed) {
-          setArmed(false);
-          void onConfirm();
-        } else {
-          setArmed(true);
-        }
-      }}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium transition active:scale-[0.98] disabled:opacity-50",
-        armed
-          ? "bg-rose-600 text-white shadow-md shadow-rose-600/30 hover:bg-rose-500"
-          : "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30 dark:hover:bg-rose-500/20",
-        className
-      )}
-    >
-      {busy ? <Spinner className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
-      {armed ? confirmTitle : title}
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (!armed) return; const timer = setTimeout(() => setArmed(false), 5000); return () => clearTimeout(timer); }, [armed]);
+  return <span className="inline-flex flex-col gap-1">
+    <button type="button" aria-label={label ? armed ? `Confirm ${label.toLowerCase()}` : label : undefined} aria-live="polite" aria-busy={busy || pending || undefined}
+      disabled={busy || pending || isDemoReadOnly} title={isDemoReadOnly ? "Deletion is disabled in this demo." : armed ? "Click again to confirm deletion" : label ?? title}
+      className={cn("ui-button ui-button-danger", compact && !armed && "min-h-8 px-2 py-1.5", className)}
+      onClick={async () => {
+        setError(null);
+        if (!armed) { setArmed(true); return; }
+        setArmed(false); setPending(true);
+        try { await onConfirm(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Deletion failed. Please try again."); } finally { setPending(false); }
+      }}>
+      {busy || pending ? <Spinner className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
+      {armed ? compact ? "Confirm" : confirmTitle : compact ? <span className="sr-only">{title}</span> : title}
     </button>
-  );
+    {error && <span role="alert" className="max-w-64 text-xs text-[var(--danger)]">{error}</span>}
+  </span>;
 }
-
