@@ -409,7 +409,7 @@ The Grapper identity uses a curved **G** symbol with spreadsheet-inspired greens
 - Vector masters: [`lib/logo.ts`](lib/logo.ts); shared artwork: [`components/brand-symbol.tsx`](components/brand-symbol.tsx).
 - Workspace theme tokens: [`app/globals.css`](app/globals.css).
 
-The interface also includes adaptive light/dark artwork, semantic feedback colors, keyboard focus states, customized green scrollbars, and motion controls. General settings supports System, Animated, and Reduced motion; the landing page also has a pause/enable button. Earlier browser preferences are migrated into the `grapper.*` storage namespace automatically.
+The interface also includes adaptive light/dark artwork, semantic feedback colors, keyboard focus states, customized green scrollbars, and continuous brand animations. Floating artwork, orbiting workspace accents, and moving card icons start automatically without animation controls. Animations respect the device's reduced-motion preference. Earlier browser preferences are migrated into the `grapper.*` storage namespace automatically.
 
 ## Contributing
 

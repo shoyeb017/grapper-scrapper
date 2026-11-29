@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
-import { MOTION_EVENT, isMotionReduced } from "@/lib/motion";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
 import { Modal } from "@/components/workspace-ui";
@@ -21,15 +20,16 @@ export function LandingMotion() {
   useEffect(() => {
     const root = document.querySelector(".landing");
     if (!root) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     let observer: IntersectionObserver | undefined;
     const setup = () => {
       observer?.disconnect(); root.classList.remove("reveal-ready");
-      if (isMotionReduced() || !("IntersectionObserver" in window)) return;
+      if (media.matches || !("IntersectionObserver" in window)) return;
       observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("is-visible"); observer?.unobserve(entry.target); } }), { threshold: .08 });
       root.classList.add("reveal-ready"); root.querySelectorAll("[data-reveal]").forEach(element => observer?.observe(element));
     };
-    setup(); window.addEventListener(MOTION_EVENT, setup);
-    return () => { observer?.disconnect(); root.classList.remove("reveal-ready"); window.removeEventListener(MOTION_EVENT, setup); };
+    setup(); media.addEventListener("change", setup);
+    return () => { observer?.disconnect(); root.classList.remove("reveal-ready"); media.removeEventListener("change", setup); };
   }, []);
   return null;
 }

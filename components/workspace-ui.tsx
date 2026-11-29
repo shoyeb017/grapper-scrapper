@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Info } from "lucide-react";
+import { GrapperMark } from "@/components/brand-symbol";
 import { cn } from "@/lib/cn";
 
 export function PageHeader({ title, description, eyebrow }: { title: string; description?: ReactNode; eyebrow?: string }) {
-  return <div className="page-header">{eyebrow && <p className="page-eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <div className="page-description">{description}</div>}</div>;
+  return <div className="page-header"><div>{eyebrow && <p className="page-eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <div className="page-description">{description}</div>}</div><div className="workspace-motif" aria-hidden="true"><span className="motif-orbit"><i /></span><span className="motif-orbit motif-orbit-inner"><i /></span><span className="motif-mark"><GrapperMark variant="flat" width={30} height={30} /></span></div></div>;
 }
 export function Alert({ children, tone = "info", className }: { children: ReactNode; tone?: "info" | "warning" | "error"; className?: string }) {
   const Icon = tone === "info" ? Info : AlertCircle;

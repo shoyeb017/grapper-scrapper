@@ -6,7 +6,6 @@ import { ArrowUpRight, Bookmark, Building2, ChevronRight, Download, Home, Layers
 import { Brand } from "@/components/brand";
 import { GrapperMark } from "@/components/brand-symbol";
 import { BRAND } from "@/lib/brand";
-import { MotionSync, MotionToggle } from "@/components/motion";
 import { ThemeToggle, ThemeSync } from "@/components/theme";
 import { Modal, ResourceNotice } from "@/components/workspace-ui";
 import { isDemoMode } from "@/lib/runtime-mode";
@@ -26,9 +25,9 @@ export function Shell({ children, notice }: { children: React.ReactNode; notice?
   const current = groups.flatMap(group => group.links.map(link => ({ ...link, group: group.label }))).find(link => isActive(link.href, pathname));
   const detail = current && pathname !== current.href;
   useEffect(() => { setOpen(false); }, [pathname]);
-  if (pathname === "/") return <><ThemeSync /><MotionSync />{children}</>;
+  if (pathname === "/") return <><ThemeSync />{children}</>;
   return <div className="workspace-shell">
-    <ThemeSync /><MotionSync />
+    <ThemeSync />
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="workspace-sidebar" aria-label="Workspace sidebar">
       <div className="workspace-brand"><Brand /></div>
@@ -47,7 +46,7 @@ export function Shell({ children, notice }: { children: React.ReactNode; notice?
           <Link href="/" aria-label="Grapper home" className="inline-flex items-center gap-2 lg:hidden"><GrapperMark className="h-7 w-7 dark:hidden" /><GrapperMark variant="white" className="hidden h-7 w-7 dark:block" /><span className="text-base font-semibold tracking-tight">Grapper</span></Link>
           <nav aria-label="Breadcrumb" className="workspace-breadcrumbs hidden lg:flex"><Link href="/dashboard" aria-label="Workspace overview"><Home className="h-4 w-4" /></Link><ChevronRight className="h-3 w-3" /><span>{current?.group ?? "Workspace"}</span><ChevronRight className="h-3 w-3" />{detail ? <><Link href={current.href}>{current.label}</Link><ChevronRight className="h-3 w-3" /><span>Details</span></> : <span>{current?.label ?? "Overview"}</span>}</nav>
         </div>
-        <div className="flex shrink-0 items-center gap-2"><span className="hidden rounded-md border border-line px-2 py-1 text-[11px] text-muted sm:inline-flex">{isDemoMode ? "Demo mode" : "Local mode"}</span><MotionToggle className="hidden md:inline-flex" /><ThemeToggle />{pathname !== "/search" && <Link href="/search" className="ui-button ui-button-primary" aria-label="New search"><Plus className="h-4 w-4" /><span className="hidden sm:inline">New search</span></Link>}</div>
+        <div className="flex shrink-0 items-center gap-2"><span className="hidden rounded-md border border-line px-2 py-1 text-[11px] text-muted sm:inline-flex">{isDemoMode ? "Demo mode" : "Local mode"}</span><ThemeToggle />{pathname !== "/search" && <Link href="/search" className="ui-button ui-button-primary" aria-label="New search"><Plus className="h-4 w-4" /><span className="hidden sm:inline">New search</span></Link>}</div>
       </header>
       <main id="main-content" tabIndex={-1} className="workspace-content"><div className="workspace-ambient" aria-hidden="true"><span /><span /></div><ResourceNotice key={pathname} />{notice}{children}</main>
       <footer className="workspace-footer"><span className="font-medium">{BRAND.name}</span><span className="mx-2" aria-hidden="true">/</span>{BRAND.tagline}<a href={BRAND.url} target="_blank" rel="noreferrer" className="ml-auto hidden items-center gap-1.5 sm:inline-flex">mygrapper.vercel.app<ArrowUpRight className="h-3.5 w-3.5" /></a></footer>

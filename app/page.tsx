@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowDown, ArrowUpRight, Bookmark, Building2, Check, ChevronDown, Download, FileSpreadsheet, Globe, Layers, LocateFixed, MapPin, Monitor, Search, SlidersHorizontal, Workflow } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { GrapperMark } from "@/components/brand-symbol";
-import { MotionToggle } from "@/components/motion";
 import { LandingNavigation, LandingMotion } from "@/components/landing-navigation";
 import { BRAND } from "@/lib/brand";
 import { DEMO_RESULT_LIMIT, isDemoMode, isDemoReadOnly } from "@/lib/runtime-mode";
@@ -63,7 +62,7 @@ export default function LandingPage() {
           <p className="landing-lead">Bring business discovery, contact research, and organized lead packs into one focused workspace. Less scattered information. More clarity for what comes next.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3"><Link href="/dashboard" className="ui-button ui-button-primary landing-main-cta">{isDemoMode ? "Explore the workspace" : "Open your workspace"}<ArrowUpRight className="h-4 w-4" /></Link><a href="#how-it-works" className="ui-button ui-button-secondary landing-main-cta">See how it works<ArrowDown className="h-4 w-4" /></a></div>
           <p className="mt-4 max-w-lg text-xs leading-relaxed text-muted">{isDemoMode ? isDemoReadOnly ? "A read-only demo of your research workspace. Run locally for browser scraping and enrichment." : `Hosted searches use Google Places, with up to ${DEMO_RESULT_LIMIT} results per request. Run locally for browser features.` : "Full local operation. A lightweight hosted demo when you need to share your work."}</p>
-          <div className="landing-hero-notes"><span><Layers className="h-4 w-4" />Organized lead packs</span><span><FileSpreadsheet className="h-4 w-4" />Flexible exports</span><span><Monitor className="h-4 w-4" />Local full mode</span><MotionToggle showLabel /></div>
+          <div className="landing-hero-notes"><span><Layers className="h-4 w-4" />Organized lead packs</span><span><FileSpreadsheet className="h-4 w-4" />Flexible exports</span><span><Monitor className="h-4 w-4" />Local full mode</span></div>
         </div>
         <WorkflowPreview />
       </section>

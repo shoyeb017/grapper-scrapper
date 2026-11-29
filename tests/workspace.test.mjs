@@ -2,7 +2,6 @@ import { test, beforeEach } from "node:test";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { currentChoice, currentTheme, resolveTheme, applyThemeChoice } from "../lib/theme.ts";
-import { applyMotionChoice, currentMotionChoice, isMotionReduced, syncMotion } from "../lib/motion.ts";
 import { requestJson } from "../lib/http-client.ts";
 let values, classes, events, systemDark;
 beforeEach(() => {
@@ -52,21 +51,3 @@ for (const [name,pattern] of [["light",/:root\s*\{([^}]+)\}/],["dark",/\.dark\s*
     }
   });
 }
-
-
-test("motion follows the system by default and allows an explicit override", () => {
-  systemDark = true;
-  syncMotion(); assert.equal(isMotionReduced(), true);
-  applyMotionChoice("full"); assert.equal(currentMotionChoice(), "full"); assert.equal(isMotionReduced(), false);
-  assert.equal(document.documentElement.dataset.motionReduced, "false");
-  assert.equal(events.at(-1).type, "grapper:motion");
-  applyMotionChoice("reduced"); assert.equal(isMotionReduced(), true);
-  applyMotionChoice("system"); assert.equal(isMotionReduced(), true);
-});
-test("motion preference still updates when storage is blocked", () => {
-  localStorage.getItem = () => { throw new Error("blocked"); };
-  localStorage.setItem = () => { throw new Error("blocked"); };
-  systemDark = true;
-  applyMotionChoice("full"); assert.equal(currentMotionChoice(), "full"); assert.equal(isMotionReduced(), false);
-  syncMotion(); assert.equal(document.documentElement.dataset.motion, "full");
-});
