@@ -8,7 +8,7 @@
   <p>Discover businesses, enrich contact details, and organize your research into exportable lead packs.</p>
 
   <p>
-    <a href="https://grapper.vercel.app"><strong>Open live demo &#8599;</strong></a>
+    <a href="https://mygrapper.vercel.app"><strong>Open live demo &#8599;</strong></a>
     &nbsp;&middot;&nbsp; <a href="#screenshots">Screenshots</a>
     &nbsp;&middot;&nbsp; <a href="#local-setup">Run locally</a>
     &nbsp;&middot;&nbsp; <a href="#deploy-on-vercel">Deploy on Vercel</a>
@@ -33,7 +33,7 @@ The project supports two ways to work:
 - **Local full mode** runs the complete application, including Playwright discovery, live map sessions, enrichment, and editing.
 - **Hosted demo mode** provides a lighter, read-only presentation of saved research on Vercel. Browser workloads remain local; small Google Places searches can be enabled for a private demo.
 
-**Website:** [grapper.vercel.app](https://grapper.vercel.app)
+**Website:** [mygrapper.vercel.app](https://mygrapper.vercel.app)
 
 [Features](#features) - [Workspace modes](#workspace-modes) - [Configuration](#configuration) - [Architecture](#architecture) - [Development](#development) - [Brand assets](#brand-assets)
 
@@ -409,7 +409,7 @@ The Grapper identity uses a curved **G** symbol with spreadsheet-inspired greens
 - Vector masters: [`lib/logo.ts`](lib/logo.ts); shared artwork: [`components/brand-symbol.tsx`](components/brand-symbol.tsx).
 - Workspace theme tokens: [`app/globals.css`](app/globals.css).
 
-The interface also includes adaptive light/dark artwork, semantic feedback colors, keyboard focus states, and reduced-motion support. Earlier browser preferences are migrated into the `grapper.*` storage namespace automatically.
+The interface also includes adaptive light/dark artwork, semantic feedback colors, keyboard focus states, customized green scrollbars, and motion controls. General settings supports System, Animated, and Reduced motion; the landing page also has a pause/enable button. Earlier browser preferences are migrated into the `grapper.*` storage namespace automatically.
 
 ## Contributing
 
@@ -421,5 +421,5 @@ Keep changes focused, preserve local and demo behavior, and avoid committing cre
 
 <div align="center">
   <strong>Grapper</strong> - Discover. Enrich. Organize. Export.<br>
-  <a href="https://grapper.vercel.app">grapper.vercel.app</a>
+  <a href="https://mygrapper.vercel.app">mygrapper.vercel.app</a>
 </div>

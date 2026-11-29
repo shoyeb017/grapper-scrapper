@@ -32,6 +32,30 @@ for(const theme of ['light','dark']){
  assert((await page.locator('.preview-window').evaluate(element=>getComputedStyle(element).animationName)).includes('landing-float'));
  await page.emulateMedia({reducedMotion:'reduce'});
  assert(parseFloat(await page.locator('.preview-window').evaluate(element=>getComputedStyle(element).animationDuration))<.01);
+ // Explicit motion remains available when the device requests reduced motion.
+ await page.getByRole('button',{name:'Enable motion',exact:true}).click();
+ await page.waitForFunction(()=>document.documentElement.dataset.motion==='full');
+ const first=await page.locator('.preview-window').evaluate(e=>getComputedStyle(e).transform);
+ await page.waitForTimeout(1200);
+ assert.notEqual(await page.locator('.preview-window').evaluate(e=>getComputedStyle(e).transform),first);
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('.preview-window').evaluate(e=>getComputedStyle(e).animationName),'landing-float-mobile');
+ await page.getByRole('button',{name:'Pause motion',exact:true}).click();
+ assert(parseFloat(await page.locator('.preview-window').evaluate(e=>getComputedStyle(e).animationDuration))<.01);
+ await page.reload();assert.equal(await page.locator('html').getAttribute('data-motion'),'reduced');
+ await page.setViewportSize({width:1280,height:500});await page.goto('http://127.0.0.1:3100/dashboard');
+ const nav=page.getByRole('navigation',{name:'Main navigation'});
+ assert(await nav.evaluate(e=>e.scrollHeight>e.clientHeight));
+ assert.notEqual(await nav.evaluate(e=>getComputedStyle(e).scrollbarColor),'auto');
+ await nav.getByRole('link',{name:'Settings',exact:true}).click();
+ await page.getByRole('button',{name:'Animated',exact:true}).click();
+ assert.equal(await page.locator('html').getAttribute('data-motion'),'full');
+ const ambient=await page.locator('.workspace-ambient span').first().evaluate(e=>getComputedStyle(e).transform);
+ await page.waitForTimeout(600);
+ assert.notEqual(await page.locator('.workspace-ambient span').first().evaluate(e=>getComputedStyle(e).transform),ambient);
+ await page.getByRole('button',{name:'System',exact:true}).last().click();
+ assert.equal(await page.locator('html').getAttribute('data-motion-reduced'),'true');
+ assert.equal(await page.locator('.workspace-footer a').getAttribute('href'),'https://mygrapper.vercel.app');
  await context.close();
 }
 await browser.close();await fs.writeFile('artifacts/design-review/landing-results.json',JSON.stringify({results,errors},null,2));console.log(JSON.stringify({results,errors},null,2));

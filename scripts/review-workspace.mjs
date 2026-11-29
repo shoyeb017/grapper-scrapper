@@ -53,8 +53,13 @@ for(const theme of ['light','dark']){
 // All requests are intercepted; no scraping, exports, or destructive actions run on real data.
 await page.setViewportSize({width:1280,height:900});
 await page.goto(base+'/businesses');
-await page.getByRole('button',{name: /^Delete Northbridge/}).first().click();
-await page.getByRole('button',{name: /^Confirm delete northbridge/}).first().waitFor();
+const deleteButton=page.getByRole('button',{name: /^Delete Northbridge/}).first();
+if(await deleteButton.isEnabled()) {
+ await deleteButton.click();
+ await page.getByRole('button',{name: /^Confirm delete northbridge/}).first().waitFor();
+} else {
+ assert((await deleteButton.getAttribute('title')).includes('disabled in this demo'));
+}
 assert.equal(requests.filter(request=>request.method==='DELETE').length,0,'First delete click must only request confirmation');
 await page.goto(base+'/settings');
 await page.getByRole('tab',{name:'General',exact:true}).focus();await page.keyboard.press('ArrowRight');
@@ -63,7 +68,7 @@ await page.screenshot({path:`${out}/settings-connections.png`,fullPage:true,anim
 await page.getByRole('tab',{name:'General',exact:true}).click();await page.getByRole('button',{name:'Dark',exact:true}).click();
 await page.getByRole('button',{name:'Switch to light mode'}).waitFor();
 await page.getByRole('button',{name:'Switch to light mode'}).click();await page.getByRole('button',{name:'Light',exact:true}).getAttribute('aria-pressed').then(v=>assert.equal(v,'true'));
-await page.getByRole('button',{name:'System',exact:true}).click();
+await page.getByRole('button',{name:'System',exact:true}).first().click();
 await page.emulateMedia({colorScheme:'dark'});await page.waitForFunction(()=>document.documentElement.classList.contains('dark'));
 await page.emulateMedia({colorScheme:'light'});await page.waitForFunction(()=>!document.documentElement.classList.contains('dark'));
 await page.goto(base+'/jobs');await page.getByRole('checkbox').first().waitFor();await page.getByRole('checkbox').first().check();
@@ -76,7 +81,7 @@ assert.equal(await page.getByRole('button',{name:'Open navigation'}).evaluate(el
 fail=true;await page.goto(base+'/businesses');await page.getByRole('alert').filter({hasText:'Storage unavailable'}).waitFor();fail=false;
 empty=true;await page.goto(base+'/businesses');await page.getByText('No leads found',{exact:true}).waitFor();empty=false;
 slow=true;await page.goto(base+'/businesses');await page.getByRole('status',{name:'Loading results'}).waitFor();slow=false;
-await fs.writeFile(`${out}/results.json`,JSON.stringify({visited:visited.length,errors,overflows,requests:requests.length,checks:['two-step deletion without mutation','settings keyboard tabs','system preference updates','theme synchronization','export dialog focus and Escape','mobile drawer focus restoration','read error notice','empty state','loading state']},null,2));
+await fs.writeFile(`${out}/results.json`,JSON.stringify({visited:visited.length,errors,overflows,requests:requests.length,checks:['deletion confirmation or read-only restriction without mutation','settings keyboard tabs','system preference updates','theme synchronization','export dialog focus and Escape','mobile drawer focus restoration','read error notice','empty state','loading state']},null,2));
 console.log(JSON.stringify({screens:visited.length,errors,overflows},null,2));
 await browser.close();
 assert.equal(errors.length,0,'Browser runtime errors');assert.equal(overflows.length,0,'Page-level horizontal overflow');

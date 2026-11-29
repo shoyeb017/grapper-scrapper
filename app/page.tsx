@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUpRight, Bookmark, Building2, Check, ChevronDown, Download, FileSpreadsheet, Globe, Layers, LocateFixed, MapPin, Monitor, Search, SlidersHorizontal, Workflow } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { GrapperMark } from "@/components/brand-symbol";
+import { MotionToggle } from "@/components/motion";
 import { LandingNavigation, LandingMotion } from "@/components/landing-navigation";
 import { BRAND } from "@/lib/brand";
 import { DEMO_RESULT_LIMIT, isDemoMode, isDemoReadOnly } from "@/lib/runtime-mode";
@@ -10,6 +11,7 @@ import { DEMO_RESULT_LIMIT, isDemoMode, isDemoReadOnly } from "@/lib/runtime-mod
 export const metadata: Metadata = {
   title: { absolute: "Grapper | Business discovery, connected." },
   description: BRAND.description,
+  alternates: { canonical: BRAND.url },
 };
 const features = [
   { icon: Search, title: "Discover with direction", description: "Search by business type and location. Choose Google Places or browser discovery in your local workspace." },
@@ -40,7 +42,7 @@ function WorkflowPreview() {
         <div className="flex items-center justify-between"><span className="preview-step">01 / DISCOVER</span><Search className="h-4 w-4 text-muted" /></div>
         <p className="mt-3 text-lg font-semibold tracking-tight text-foreground">Your next connection starts here.</p>
         <div className="preview-query"><Building2 className="h-4 w-4" /><span>Business type</span><span className="ml-auto text-muted">+</span><MapPin className="h-4 w-4" /><span>Location</span></div>
-        <div className="preview-path"><span /><ArrowDown className="h-4 w-4" /><span /></div>
+        <div className="preview-path"><i className="preview-flow-dot" /><span /><ArrowDown className="h-4 w-4" /><span /></div>
         <div className="preview-pack"><div className="flex items-center gap-3"><span className="preview-pack-icon"><Layers className="h-5 w-5" /></span><div><p className="font-semibold text-foreground">One organized lead pack</p><p className="mt-0.5 text-xs text-muted">Your search, with the details that matter</p></div></div><div className="preview-fields">{["Business", "Contact", "Website", "Location"].map(label => <span key={label}><Check className="h-3 w-3" />{label}</span>)}</div></div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><span className="preview-step">03 / TAKE IT FURTHER</span><span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]"><Download className="h-3.5 w-3.5" />CSV & Excel <ArrowUpRight className="h-3.5 w-3.5" /></span></div>
       </div>
@@ -61,7 +63,7 @@ export default function LandingPage() {
           <p className="landing-lead">Bring business discovery, contact research, and organized lead packs into one focused workspace. Less scattered information. More clarity for what comes next.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3"><Link href="/dashboard" className="ui-button ui-button-primary landing-main-cta">{isDemoMode ? "Explore the workspace" : "Open your workspace"}<ArrowUpRight className="h-4 w-4" /></Link><a href="#how-it-works" className="ui-button ui-button-secondary landing-main-cta">See how it works<ArrowDown className="h-4 w-4" /></a></div>
           <p className="mt-4 max-w-lg text-xs leading-relaxed text-muted">{isDemoMode ? isDemoReadOnly ? "A read-only demo of your research workspace. Run locally for browser scraping and enrichment." : `Hosted searches use Google Places, with up to ${DEMO_RESULT_LIMIT} results per request. Run locally for browser features.` : "Full local operation. A lightweight hosted demo when you need to share your work."}</p>
-          <div className="landing-hero-notes"><span><Layers className="h-4 w-4" />Organized lead packs</span><span><FileSpreadsheet className="h-4 w-4" />Flexible exports</span><span><Monitor className="h-4 w-4" />Local full mode</span></div>
+          <div className="landing-hero-notes"><span><Layers className="h-4 w-4" />Organized lead packs</span><span><FileSpreadsheet className="h-4 w-4" />Flexible exports</span><span><Monitor className="h-4 w-4" />Local full mode</span><MotionToggle showLabel /></div>
         </div>
         <WorkflowPreview />
       </section>
@@ -84,6 +86,6 @@ export default function LandingPage() {
       <section className="landing-faq landing-container" aria-labelledby="faq-heading"><div className="landing-section-heading" data-reveal><p className="landing-eyebrow">A FEW THINGS TO KNOW</p><h2 id="faq-heading">Clear before you start.</h2><p>How Grapper fits into your workflow.</p></div><div className="landing-faq-list" data-reveal>{faqs.map(({ question, answer }) => <details key={question}><summary>{question}<ChevronDown className="h-4 w-4" aria-hidden="true" /></summary><p>{answer}</p></details>)}</div></section>
       <section className="landing-container landing-last-section"><div className="landing-final-cta" data-reveal><GrapperMark variant="white" width={54} height={54} /><div><p className="landing-eyebrow">YOUR NEXT CONNECTION STARTS HERE</p><h2>Bring your research together.</h2><p>One place to discover, organize, and move forward.</p></div><Link href="/dashboard" className="ui-button landing-final-button">Open Grapper<ArrowUpRight className="h-4 w-4" /></Link></div></section>
     </main>
-    <footer className="landing-footer"><div className="landing-container"><div><Brand /><p className="mt-4 text-sm text-muted">{BRAND.tagline}</p></div><nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#workspace-modes">Workspace modes</a><Link href="/dashboard">Workspace<ArrowUpRight className="h-3.5 w-3.5" /></Link><a href="/brand/grapper-brand-kit.zip" download>Brand kit<Download className="h-3.5 w-3.5" /></a></nav></div><div className="landing-container landing-footer-bottom"><span>Grapper / Business discovery & research</span><span>Designed for a more connected workflow.</span></div></footer>
+    <footer className="landing-footer"><div className="landing-container"><div><Brand /><p className="mt-4 text-sm text-muted">{BRAND.tagline}</p></div><nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#workspace-modes">Workspace modes</a><Link href="/dashboard">Workspace<ArrowUpRight className="h-3.5 w-3.5" /></Link><a href="/brand/grapper-brand-kit.zip" download>Brand kit<Download className="h-3.5 w-3.5" /></a></nav></div><div className="landing-container landing-footer-bottom"><span>Grapper / Business discovery & research</span><a href={BRAND.url} className="inline-flex items-center gap-1.5">mygrapper.vercel.app<ArrowUpRight className="h-3.5 w-3.5" /></a></div></footer>
   </div>;
 }

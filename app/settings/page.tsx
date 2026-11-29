@@ -1,4 +1,5 @@
 "use client";
+import { MotionControls } from "@/components/motion";
 import { PageHeader, Tabs, Alert } from "@/components/workspace-ui";
 import { isDemoMode } from "@/lib/runtime-mode";
 import { useEffect, useState } from "react";
@@ -148,6 +149,7 @@ export default function SettingsPage() {
           ))}
         </div>
       </Section>
+      <Section title="Motion" subtitle="Control floating, entrance, and ambient animations" className="mt-5"><MotionControls /></Section>
       </div>}
       {tab === "connections" && <div role="tabpanel" id="settings-panel-connections" aria-labelledby="settings-connections" tabIndex={0} className="flex flex-col gap-5">
       <Alert tone="info">Connection credentials are configured on the server. For local setup, use <code>.env.local</code>; for the hosted demo, use your deployment settings.</Alert>

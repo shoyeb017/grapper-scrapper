@@ -5,10 +5,8 @@ import { Shell } from "@/components/shell";
 import { BRAND, BRAND_BOOTSTRAP_SCRIPT } from "@/lib/brand";
 import { DemoNotice } from "@/components/demo-notice";
 
-const deploymentHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-
 export const metadata: Metadata = {
-  metadataBase: new URL(deploymentHost ? `https://${deploymentHost}` : "http://localhost:3000"),
+  metadataBase: new URL(BRAND.url),
   applicationName: BRAND.name,
   title: { default: `${BRAND.name} | Business Discovery`, template: `%s | ${BRAND.name}` },
   description: BRAND.description,
